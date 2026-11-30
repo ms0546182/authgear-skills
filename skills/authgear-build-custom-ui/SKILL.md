@@ -67,6 +67,13 @@ User's app → Authgear /oauth2/authorize?client_id=…
     through it.
 
   Keep the raw key names out of what you say to the user; they're for you, to read the config and the source.
+- **Use the Authgear Portal MCP server if it's connected.** If the agent has its tools (`list_projects`,
+  `get_project_config`, `update_project_config`), read the config through it instead of asking the user to paste it, and
+  make the config changes this skill needs (flow definitions, the test client, Custom UI URIs, native apps) yourself
+  instead of sending the user to the Portal. **Confirm each change with the user first.** Follow
+  `references/portal-mcp.md`. It only covers `authgear.yaml`: secrets (e.g. OAuth providers), templates and domains
+  still go through the Portal. If it isn't connected, offer once (step 1a) to help the user connect it
+  (`references/portal-mcp.md` → Connecting it); if they decline, use the Portal paths above.
 - **Commit step by step, in the generated project.** Don't leave all the work unstaged for one commit at the end. Commit
   each completed, working unit as you go, so the user can review, bisect and revert:
   - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 3). If it's inside the
@@ -96,8 +103,10 @@ If several projects match, ask the user which one to update.
 
 ### 1. Collect inputs
 
-**a. The config (required).** Ask for their **whole `authgear.yaml`**, as a file path or pasted, and tell them where to
-find it:
+**a. The config (required).** **With the Portal MCP server**, choose the project and read its `authgear.yaml` through
+it (`references/portal-mcp.md`); don't ask the user for the file. If it isn't connected, first offer to connect it
+(`references/portal-mcp.md` → Connecting it). If they decline, ask for their **whole `authgear.yaml`**, as
+a file path or pasted, and tell them where to find it:
 - **Authgear Portal:** open the project, then **Advanced → Edit Config** (`/project/<project id>/edit-config`). The editor
   shows the full `authgear.yaml`. Copy it **without editing anything**; the page warns about direct edits, and saving there
   isn't needed.
@@ -116,9 +125,9 @@ verification, bot protection, …). A static UI built against it would silently 
 flow**. A flow that is defined and happens to be named `default` is fine: it's in the config.
 
 If an entry point the user needs has no defined flow (or a referenced flow is missing), stop and explain why. Offer to draft
-the definition: derive what the server generates today from `generate_config_*.go` and their config, and show it as YAML for
-them to add to `authentication_flow` (Portal: Advanced → Edit Config, or their config source). Continue once they've
-added it and shared the updated config.
+the definition: derive what the server generates today from `generate_config_*.go` and their config, and show it as YAML.
+With the Portal MCP server, offer to add it to `authentication_flow` yourself (after their confirmation). Otherwise they
+add it (Portal: Advanced → Edit Config, or their config source), and you continue once they've shared the updated config.
 
 **Choosing the flows.** Once you have the config, list the flows it defines per type (`login_flows`, `signup_flows`,
 `signup_login_flows`, `account_recovery_flows`, `reauth_flows`). Then ask the user which flow each entry point uses (login,
@@ -241,7 +250,8 @@ step 1b question and a file under `references/deploy/`.
   them for the **Endpoint** shown on their application's page in the Portal. No trailing slash.
 - **Client:** find the clients in `oauth.clients` (`name`, `client_id`).
   - None: ask the user to create one in the Portal (Applications) for the app that will use this Custom UI, and to share
-    the updated config or its client ID.
+    the updated config or its client ID (with the Portal MCP server, read the config again instead; or create the client
+    through it, see `references/portal-mcp.md`).
   - Exactly one: use it; just mention which.
   - More than one: ask which one(s) will use the Custom UI (AskUserQuestion, options = client names + IDs,
     `multiSelect: true`).
@@ -254,7 +264,8 @@ step 1b question and a file under `references/deploy/`.
   - None listed, and no chosen flow reaches `identification: oauth`: there's no social login; say nothing.
   - None listed, but a chosen flow reaches `oauth`: tell the user their flow has an OAuth option but no provider is set up,
     and ask whether they want social login in the UI (AskUserQuestion: "No, leave it out (Recommended)" / "Yes"). On "Yes",
-    ask them to add the provider(s) in the Portal (Authentication → Social / Enterprise Login) and share the updated config.
+    ask them to add the provider(s) in the Portal (Authentication → Social / Enterprise Login) and share the updated config
+    (with the Portal MCP server, read it again instead; providers need secrets, so they can't be added through it).
     Until then, the UI doesn't render an OAuth button for a provider that doesn't exist.
 - **Hosting domain:** don't ask now. Nobody knows the deployed host before deploying: test on `localhost` (step 5) and
   choose the domain in step 7. In step 2, just warn about the [Cross-site limitations](#cross-site-limitations) that
@@ -351,7 +362,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 2. Start the dev server. Ask the user to set up a **test client** in the Authgear Portal: a
    **Single Page Application** or **Native App** client, with its **Custom UI URI** (Applications → the client → Custom UI) set to the
    local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI registered (any URL they control, since the code
-   doesn't need to be exchanged). Ask them for its client ID. **If they can't find the Custom UI URI setting**, or saving
+   doesn't need to be exchanged). Ask them for its client ID. With the Portal MCP server, offer to create this test client
+   yourself instead (`references/portal-mcp.md`); never point an existing production client at localhost. **If they can't find the Custom UI URI setting**, or saving
    it fails with "custom ui is disallowed", Custom UI isn't enabled for their project (it's a plan feature,
    `oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): ask them to contact Authgear support to enable it. (The built-in `tester` client can't be used,
    because it never redirects to a Custom UI.) Then open a test authorize URL with that client ID:
@@ -401,6 +413,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
     "ui": { "styling": "tailwindcss", "components": "radix-ui", "i18n": "i18next", "languages": ["en"] },
     "deployTarget": "cloudflare",
     "authgearEndpoint": "https://myproject.authgear.cloud",
+    "authgearProjectId": "<project ID, if read through the Portal MCP server>",
     "entryFlows": {
       "login": { "type": "login", "name": "default", "route": "/login" },
       "signup": { "type": "signup_login", "name": "default", "route": "/signup" },
@@ -425,14 +438,14 @@ step 1b). Before running any
 command that publishes, confirm with the user: it creates public infrastructure on their account.
 After deploying:
 - Give the deployed URL.
-- Tell the user to set the **Custom UI URI** of the production client(s) to the deployed entry URL.
-  The test client from step 5 can keep the localhost URL.
+- Tell the user to set the **Custom UI URI** of the production client(s) to the deployed entry URL, or, with the Portal
+  MCP server, offer to set it yourself (after their confirmation). The test client from step 5 can keep the localhost URL.
 - Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), after they update the Custom UI URI.
 
 ### 8. Hand-off checklist
 
 Finish with a short checklist of the Portal / provider settings that this build
-depends on. Include only the items that apply:
+depends on. Include only the items that apply, and mark the ones already done through the Portal MCP server:
 - **Custom UI enabled on the plan** (`custom_ui_enabled`): if the Custom UI URI setting is missing in the Portal, or
   saving it fails with "custom ui is disallowed", contact Authgear support.
 - **Custom UI URI.** Portal: Applications → the client → Custom UI → Custom UI URI. Authgear redirects sign-ins to it,
@@ -489,7 +502,9 @@ redirects to the same Custom UI URI. It forwards `id_token_hint` (but not `promp
 
 When the user provides a new YAML (or asks to "update the custom UI"):
 
-1. Read `.authgear/manifest.json`, `authflow.yaml` and `flow-map.md`.
+1. Read `.authgear/manifest.json`, `authflow.yaml` and `flow-map.md`. With the Portal MCP server, read the current config
+   through it (the project in `authgearProjectId`, or choose one as in `references/portal-mcp.md`) instead of asking for
+   the new YAML.
    Then read the project's current source, because the user may have edited it.
    Don't ask the framework or UI-stack questions again. Build new screens with the styling and component library in
    `manifest.ui` (older manifests without `ui`: infer them from `package.json` and the existing code).
@@ -522,6 +537,7 @@ screen plan and the copy, not the code.
 | `references/authflow-api.md` | Step 4. Source map (which upstream file answers which question) and verified errata. |
 | `references/ui-implementation.md` | Step 4. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection. |
 | `references/error-handling.md` | Step 4. Links to the error sources, mapping rules, and gotchas (InvariantViolated causes, lockout vs rate limit). |
+| `references/portal-mcp.md` | Whenever the Authgear Portal MCP server is connected: reading the config (step 1a, updates) and making config changes. |
 | `references/frameworks/react-spa.md` | Step 3 when the framework is React (SPA). Links to the official docs and the scaffold requirements. |
 | `references/deploy/cloudflare.md` | Step 7 when the target is Cloudflare. Links to the official docs and the deploy requirements. |
 
