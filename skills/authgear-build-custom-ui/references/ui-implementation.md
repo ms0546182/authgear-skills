@@ -269,25 +269,15 @@ in the manifest so update runs keep it.
 
 ## 15. Visual design baseline
 
-The user will restyle the UI, but the default must look finished, like a modern product's sign-in page, not a bare form.
+Apply `manifest.design` from the layout picker, and keep the rest of the UI on this baseline:
 
-- **Theme tokens in one place** (CSS variables, or the styling library's theme): colours (background, surface, text,
-  muted text, border, primary, primary text, danger, success), radius, shadow, font. Pick one accessible neutral palette
-  with a single primary colour. Restyling should mostly mean editing this one file.
-- **Light and dark mode** via `prefers-color-scheme`, both from the tokens. Check text contrast (WCAG AA).
-- **Layout:** a centred card (max width ~400px) on a subtle background; full width with comfortable padding on mobile.
-  A consistent spacing scale; a clear heading and a one-line subheading per screen; the primary button full width.
-- **Typography:** the system font stack (or one font the user picks), a clear size hierarchy, readable line height.
-- **Controls:** inputs with clear labels, a visible focus ring, and inline error text under the field. Buttons with
-  primary / secondary / link styles, a disabled style, and a spinner while submitting (disable double submit).
-  A password show/hide toggle. A segmented or large single input for OTP codes. A resend button with its countdown.
-- **Lists of choices** (identification options, authenticators, recovery channels, OAuth providers) as clear,
-  full-width option rows or buttons, with an "or" divider between password and social login. For provider logos, follow
-  each provider's brand guidelines, or show text only.
-- **Feedback:** an alert component (error / info / success), a loading state while a flow is created, and a success
-  screen design for "Password changed" and similar end states.
-- **Small touches:** the page `<title>` per screen, a favicon placeholder, smooth (not flashy) transitions, and no layout
-  jump when errors appear.
+- **Theme tokens in one place** (`src/theme.css`, or the chosen styling library). Restyling later should mostly mean editing this file. Map `roundness` to the control radius: `small` 4px, `medium` 10px, `large` 999px. Map `density` to the form padding: loose, standard, or compact. If `font` is `系統字體`, use the system font stack. If the user named a font, use that family. Otherwise load the picked family and keep the system font behind it.
+- **Light and dark mode:** use `colorScheme` as the default, and still support the other scheme via `prefers-color-scheme` (and honour `x_color_scheme` from §2 when present). Keep body text and buttons readable in both.
+- **Layout (`AuthShell`):** `"center"`: form in the middle. `"left"`: picture on the left, form on the right. `"right"`: form on the left, picture on the right. On a narrow screen, stack the picture above the form. Keep a clear heading per screen and a full-width primary submit button.
+- **Typography:** the `font` chosen in the layout picker, with a clear size hierarchy and readable line height.
+- **Controls:** plain `<form>`, `<input>`, and `<button>` credential controls (never custom wrappers that break password manager autofill) with clear labels, `--radius-md` / `--radius-control` geometry, a visible `--color-focus-ring`, and inline error text under the field. Buttons with primary / secondary / link styles, a disabled style, and a spinner while submitting (disable double submit). A password show/hide toggle. A segmented or large single input for OTP codes. A resend button with its countdown.
+- **Lists of choices & social buttons** (identification options, authenticators, recovery channels, OAuth providers): put social buttons below the form with an "or" divider. Use neutral bordered buttons and official provider icons or plain text.
+- **Feedback:** an alert component (error / info / success), a loading state while a flow is created, and a success screen design for "Password changed" and similar end states.
+- **Small touches:** the page `<title>` per screen, a favicon (reusing the user's asset if harvested, else a clean placeholder), smooth transitions, and zero layout jump when inline errors appear.
 
-Check it in the browser test (SKILL.md step 5): screenshots of the main screens at mobile and desktop width, in light and
-dark mode, and fix what looks off before finishing.
+Check it in the dev-only `/__preview` gallery and browser test (SKILL.md step 5): screenshots of the main screens at mobile and desktop width, in light and dark mode, and fix what looks off before finishing.
