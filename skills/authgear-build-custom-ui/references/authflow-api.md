@@ -120,9 +120,9 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
   `/oauth-callback?<body>`; on Cloudflare, that's a Worker script alongside the static assets. Authgear's own Auth UI
   doesn't hit this because its callback is server-side. Confirm the rule against Apple's current docs. Other providers
   use the default (query) mode.
-  **Don't decide this yourself.** When Apple sign-in is reachable, explain the limitation to the user and let them
-  choose: add the server route, drop Apple from this Custom UI, or another approach they prefer. Record the decision
-  in `flow-map.md`.
+  **Don't decide this yourself.** When Apple sign-in is reachable, ask with AskUserQuestion before the screen plan.
+  Offer adding the server route and leaving Apple out of this Custom UI. The user can also type another approach they prefer.
+  Record whichever decision they make in `flow-map.md`. Do not ask this as "(a) or (b)" beside the screen plan.
 - **Cookies only matter at the end of a flow.** Flow state is server-side, keyed by `state_token`. When the flow
   finishes, the Authgear session cookie (and the device-token cookie) is set on the `fetch` response, which is why
   some features don't work cross-site. See SKILL.md → Cross-site limitations.

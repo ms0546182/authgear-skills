@@ -46,7 +46,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    - Passkeys in a browser need the UI on Authgear's host or a subdomain of it. If Authgear is still on its default domain
      (e.g. `*.authgear.cloud`), no host the user controls qualifies, so the user first needs an Authgear **custom domain**.
 8. **After deploying:** set the project's Custom UI sign-in page (`ui.custom_ui_endpoints.authentication`) to
-   `https://<deployed host>/login` (or whichever route is the entry); see SKILL.md step 7. Add `https://<deployed host>/oauth-callback` to each OAuth provider's console.
+   `https://<deployed host>/login` (or whichever route is the entry); see SKILL.md step 8. Add `https://<deployed host>/oauth-callback` to each OAuth provider's console.
    If bot protection is used, add the deployed host to the Turnstile / reCAPTCHA key's allowed hostnames.
    If the build has link pages, set `account_recovery` → `https://<deployed host>/reset-password` and `login_link` →
    `https://<deployed host>/login-link` in the same place.
