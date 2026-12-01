@@ -30,6 +30,14 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
 - A fixed dev port in the Vite config, so the localhost Custom UI URI registered in the Portal stays stable.
 - Client-side routes for each entry flow in the screen plan, plus `/oauth-callback` when OAuth is reachable,
   plus `/reset-password` when recovery links open the Custom UI, plus a catch-all route (not-found / "start from your app" page).
+- **Dev-only `/__preview` screen gallery (`import.meta.env.DEV` only).** Because opening `/login` directly without an
+  Authgear OAuth query shows the "start from your app" guard, register a `/__preview` route **strictly inside an
+  `import.meta.env.DEV` conditional with lazy `import()`** so `npm run build` dead-code-eliminates both the gallery and
+  `src/authflow/__fixtures__/` from the production bundle. `/__preview` renders the real `AuthShell`, `theme.css`, and
+  screen components fed by `src/authflow/__fixtures__/`, with a compact top bar to switch across every reachable step in
+  the plan (sign-in, password, OTP, error states, recovery success), toggle light/dark preview, and switch supported
+  locales. This lets non-designer developers and PMs inspect and tweak every screen visually before configuring a Portal
+  test client.
 - SPA fallback at the host. Every route must serve `index.html`. Vite dev/preview already does this. For production, see the deploy reference.
 
 ## Suggested structure (adapt to the plan)
@@ -38,17 +46,20 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
 src/
   config.ts                  # env access
   i18n/                      # setup + locale resolution from ui_locales; locales/<lang>.json (ui-implementation.md §14)
-  theme.css                  # design tokens, light + dark (ui-implementation.md §15)
+  theme.css                  # 1:1 design tokens from design-guidance.md §4, light + dark (ui-implementation.md §15)
   authflow/
     client.ts                # create / input / batchInput / getState, AuthFlowError
     types.ts                 # only the response/input types this UI uses
     useFlow.ts               # runner: current result, submit, history integration, finish redirect
     errors.ts                # reason → translation key (see error-handling.md)
+    __fixtures__/            # realistic step & error fixtures shared by unit tests and dev-only /__preview
   screens/                   # one component per screen in the plan, e.g. IdentifyScreen, PasswordScreen, OtpScreen…
   pages/                     # route entries: LoginPage, SignupPage, ForgotPasswordPage, OAuthCallbackPage, NotFound
-  components/                # shared UI: Card, Field, SubmitButton, ErrorAlert, ResendButton… (wrapping the component library, if any)
+  dev/
+    PreviewGalleryPage.tsx   # lazy-loaded ONLY under if (import.meta.env.DEV) at /__preview
+  components/                # AuthShell (card/split/minimal), Field, SubmitButton, ErrorAlert, ResendButton…
   main.tsx, App.tsx
-.authgear/                   # manifest.json, authflow.yaml, flow-map.md (see SKILL.md step 6)
+.authgear/                   # manifest.json (incl. design), authflow.yaml, flow-map.md (see SKILL.md step 6)
 ```
 
 ## React-specific gotchas
