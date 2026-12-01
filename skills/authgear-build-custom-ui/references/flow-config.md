@@ -34,7 +34,7 @@ before the parent's next sibling step. `target_step` refers to another step by i
    the YAML can cause (SKILL.md step 1a): a magic-link waiting screen if `email_otp_mode: login_link`, and 2FA
    enrollment screens if a 2FA grace period applies.
 4. **Run the review checklist** below.
-5. **Present the screen plan** to the user and get confirmation. Example:
+5. **Ask Apple and the default phone country code first**, when they apply, with AskUserQuestion in their own reply (`SKILL.md` step 2). Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
 
 ```
 /login  → login "default"
@@ -101,7 +101,7 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
       runs on Authgear's shared demo OAuth app (`pkg/lib/authn/sso/oauth_provider.go`). The user can't add the Custom UI's
       `/oauth-callback` to that app, so expect the provider to reject it. Tell the user they need their own provider credentials.
 - [ ] **Apple** (a provider with `type: apple` in `identity.oauth.providers`, or the user says they use it): Apple returns
-      via a form POST, which static files can't receive (see errata). Tell the user, and **ask them to decide** what to do.
+      via a form POST, which static files can't receive (see errata). Ask with AskUserQuestion in its own reply, before the screen plan: "加一個接收 POST 的路由" or "這個 Custom UI 先不要 Apple". The user can type another approach. Do not ask this as "(a) or (b)" in the screen-plan message.
 - [ ] `reauth_flows` present, or the app uses reauthentication: the Custom UI must detect `id_token_hint` and run `reauth`
       (SKILL.md → Reauthentication).
 - [ ] Link vs code is mostly **not** in the flow YAML (`getOTPForm` in `pkg/lib/authenticationflow/declarative/utils_common.go`):
@@ -123,5 +123,5 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
 - [ ] `bot_protection` on a branch only applies when the top-level `bot_protection` config is enabled. It needs the provider
       widget and the site key from `bot_protection.provider.site_key`; ask for it.
 - [ ] `fill_form` / identify `form`: build renderers only for the field types the YAML's pointers produce.
-- [ ] Phone identification needs an E.164 input. Ask for the default country.
+- [ ] Phone identification needs an E.164 input. Ask for the default country calling code with AskUserQuestion in its own reply, before the screen plan (`+886`, `+852`, `+1`, `+86`; `+886` Recommended when the user writes Traditional Chinese or Cantonese). Do not ask for it as a blank in the screen-plan message.
 - [ ] `optional` authenticate steps, and `change_password` / `terminate_other_sessions`, may not appear at runtime. That is expected.

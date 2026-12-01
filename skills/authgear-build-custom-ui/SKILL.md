@@ -1,6 +1,6 @@
 ---
 name: authgear-build-custom-ui
-description: Build, update, and deploy a Custom UI (custom login/signup/forgot-password pages) for Authgear driven by the Authentication Flow API (authflow). Use when the user wants to "build a custom UI for Authgear", "replace the Authgear login page", "create custom login/signup pages from my authentication_flow config", "implement authflow", provides the `authentication_flow` section of an authgear.yaml, asks to update an existing Custom UI after changing that YAML, or wants to deploy a Custom UI (e.g. to Cloudflare). Runs in any directory — it scaffolds a new project or updates one it generated earlier.
+description: Build or update Authgear Custom UI from authentication_flow YAML. Triggers on custom login page, authflow, deploy Custom UI. Keep the original step 1–2 questions (yaml, flows, framework, deploy, project). On a new project, the first message states where to copy authgear.yaml (Portal Advanced → Edit Config) and asks the user to paste it. Never scan the workspace for that file. After the screen plan, show assets/layouts/layout-picker.html in the chat, filled with the user's materials. The first view is the three layouts, with none selected. After the user clicks one, the same HTML shows the adjustment controls. If there is no picture, extend the logo into the side graphic; do not draw unrelated circles. Do not open a separate file or browser, do not ask those visual choices with a question widget, and do not generate PNGs.
 ---
 
 # Authgear Custom UI
@@ -24,6 +24,26 @@ User's app → Authgear /oauth2/authorize?client_id=…
   → Authgear completes OIDC and redirects back to the user's app
 ```
 
+## New project — first message to the user
+
+If there is no `.authgear/manifest.json` with `"skill": "authgear-build-custom-ui"`:
+
+1. Paste **USER-FACING COPY** below into the chat (Traditional Chinese when the user writes Chinese; otherwise the English block in `references/first-reply-canonical.md`). The Portal path is part of that message. Do not shorten it, and do not turn “where do I copy the yaml” into a question option.
+2. Do **not** search the workspace, parent folders, or sibling projects for `authgear.yaml`. The user pastes it in the chat. A file already on disk does not count.
+3. Do **not** open a question widget on this first reply. Steps 1a–1d stay exactly as in step 1 below. Question widgets there are only the original ones: flow names from the yaml, framework, deploy, styling, components, project location. The screen plan is confirmed with a question widget, as in the original skill. Apple and the default phone country code stay in a question widget, in their own reply before that list. Apple still accepts another approach typed by the user.
+4. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is the three unselected layouts. Adjustment appears only after the user clicks one. If there is no picture, extend the logo; do not draw unrelated circles. Do not open a separate file or browser, generate PNGs, or ask those visual choices with a question widget.
+5. Then continue from step 0 below.
+
+### USER-FACING COPY (zh — paste verbatim)
+
+```text
+我已經讀取你提供的 Authgear Custom UI skill。登入流程、框架、部署和專案名稱仍照原本的問題來問。
+
+請先貼上整份 authgear.yaml。Portal：打開專案，到 Advanced → Edit Config（/project/<project id>/edit-config），編輯器裡就是完整檔案。整份複製即可，不用在那一頁修改或儲存。Self-hosted 則提供部署裡的 authgear.yaml。
+
+收到之後，我會照原本流程確認各入口用哪個 flow、框架、部署方式、樣式、元件庫和專案名稱，再跟你對畫面清單。這些都確認完，會在對話裡給你三個版面，置中、置左、置右都還沒選。你點一個之後，同一個畫面才出現圓角、疏密、字體和明暗。沒有另外的圖片時，我會用 Logo 延伸出簡單的背景，不會另外畫裝飾。調完把複製的結果貼回來就好。
+```
+
 ## Principles
 
 - **Build for the YAML you are given, not for every possible YAML.** Only implement
@@ -35,13 +55,21 @@ User's app → Authgear /oauth2/authorize?client_id=…
   `options` array — never assume the next step from the YAML alone (e.g. `optional`
   authenticate steps, 2FA the user hasn't enrolled, `change_password` when not due,
   and `account_linking` can add or skip screens).
-- **Ask questions with AskUserQuestion, never as a numbered list in prose.** Whenever an answer can be offered as choices
+- **Ask questions with AskUserQuestion, never as a numbered list in prose.** On a new project, the first reply is only the **USER-FACING COPY** above. Do not open a question widget in that reply. The screen plan uses AskUserQuestion. Whenever an answer can be offered as choices
   (yes/no, confirming a value read from the config, picking from a list), use AskUserQuestion. Batch up to 4 related
   questions per call, 2–4 options each, the recommended option first. "Other" is added automatically, so the user can
-  always type something else. Put the context (what you found in the config, why it matters) in the question text and
-  option descriptions, so each question stands on its own. Read values from the config instead of asking whenever you can,
+  always type something else. The question text is only the question, one sentence. The
+  intake summary is never inside the widget — it lives only in the assistant message. Do not report a workspace search for `authgear.yaml`. Not in question text or option descriptions. Option descriptions are one short line. Do not use options to
+  restate the whole process; the summary already did that. Read values from the config instead of asking whenever you can,
   and offer them as the recommended option to confirm. Only answers that can't have options (e.g. the project name)
   are asked in plain text, one short question per message, after the structured questions.
+- **Match the user's language.** First infer the language the user is using in their latest prompt, then reply in that
+  same language; do not default to English. Traditional Chinese and Cantonese are examples of languages the user may use,
+  not a fixed list or a separate language-selection rule. For mixed-language prompts, use the dominant language, or follow
+  an explicit language preference. Translate question text, option labels, explanations, warnings, and hand-off
+  instructions into that language. Keep code, file paths, YAML keys, API names, and unavoidable technical terms
+  unchanged; do not translate them in a way that makes them unusable.
+- **Layout, after the original steps.** The first message only points ahead. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is 置中 / 置左 / 置右 with nothing selected. Adjustment appears only after they click one. If there is no picture, extend the logo into the graphic; do not draw unrelated circles. Do not open a separate file or browser, ask those visual choices with a question widget, or generate PNGs. Further visual changes wait for the user to ask.
 - **Don't use a canned template. Look up the current way to scaffold.** Before
   scaffolding or deploying, read the official docs on the web (Vite, React,
   Cloudflare, …) and use their current recommended commands and config.
@@ -69,10 +97,10 @@ User's app → Authgear /oauth2/authorize?client_id=…
   Keep the raw key names out of what you say to the user; they're for you, to read the config and the source.
 - **Commit step by step, in the generated project.** Don't leave all the work unstaged for one commit at the end. Commit
   each completed, working unit as you go, so the user can review, bisect and revert:
-  - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 3). If it's inside the
+  - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 4). If it's inside the
     user's existing repository and there are uncommitted changes there, ask before committing anything.
-  - Commit points: the scaffold (step 3); the API client and flow runner; each entry flow or group of related screens
-    (step 4); fixes from verification (step 5); `.authgear/` (step 6); deploy config (step 7). In an update run, commit
+  - Commit points: the scaffold (step 4); the API client and flow runner; each entry flow or group of related screens
+    (step 5); fixes from verification (step 6); `.authgear/` (step 7); deploy config (step 8). In an update run, commit
     each change in the agreed change plan, then the updated `.authgear/`.
   - Each commit builds, type-checks and passes the unit tests. Stage only the files of that step (no `git add -A` that sweeps in unrelated files),
     never commit `.env.local` or other secrets, and write a message saying what the step did.
@@ -88,7 +116,7 @@ User's app → Authgear /oauth2/authorize?client_id=…
 ### 0. Detect mode: new project or update
 
 Look for a `.authgear/manifest.json` file in the current directory, or one level
-down, whose `"skill"` is `"authgear-build-custom-ui"`. (The skill writes this file on its first run; see step 6.)
+down, whose `"skill"` is `"authgear-build-custom-ui"`. (The skill writes this file on its first run; see step 7.)
 If several projects match, ask the user which one to update.
 
 - **Found** → **Update mode**. Go to [Updating an existing Custom UI](#updating-an-existing-custom-ui).
@@ -96,12 +124,14 @@ If several projects match, ask the user which one to update.
 
 ### 1. Collect inputs
 
-**a. The config (required).** Ask for their **whole `authgear.yaml`**, as a file path or pasted, and tell them where to
+The first reply is the **USER-FACING COPY** above. It already tells the user where to copy `authgear.yaml`. Do not add a question widget for “which part of the yaml” or “where do I copy it”. Do not scan the workspace for `authgear.yaml` before or during this reply. The user pastes the file. Then run **1a → 1b → 1c → 1d** exactly as written below — the same questions as the original skill. Do not insert brand, logo, color, or layout questions into this step.
+
+**a. The config (required).** Ask the user to paste their **whole `authgear.yaml`**. Do not look for one in the repo. Tell them where to
 find it:
 - **Authgear Portal:** open the project, then **Advanced → Edit Config** (`/project/<project id>/edit-config`). The editor
   shows the full `authgear.yaml`. Copy it **without editing anything**; the page warns about direct edits, and saving there
   isn't needed.
-- **Self-hosted:** the `authgear.yaml` in their deployment's config source.
+- **Self-hosted:** they paste the `authgear.yaml` from their deployment's config source. Do not open that file yourself.
 
 The whole file is best: it holds `authentication_flow` and every related section below in one go, and it contains **no
 secrets** (those live in `authgear.secrets.yaml`, which you must never ask for). If the user prefers to share only parts,
@@ -190,7 +220,7 @@ Handling the answers:
   meet the same requirements as `references/deploy/cloudflare.md` (SPA fallback, build-time env, the user logs in
   themselves, confirm before publishing, security headers, domain choice incl. Apple's `form_post` callback, post-deploy
   steps, recording in the manifest). Show the user how each requirement will be met on that platform before deploying.
-- **"Build only"**: skip step 7's commands, and instead list what any host must provide: SPA fallback to `index.html`, the
+- **"Build only"**: skip step 8's commands, and instead list what any host must provide: SPA fallback to `index.html`, the
   security headers (CSP, `Referrer-Policy`, `frame-ancestors`), and Apple's `form_post` callback if Apple is used. Take
   these from `references/deploy/cloudflare.md`; they aren't Cloudflare-specific.
 - Record the choices in the manifest (`framework`, e.g. `"react-spa"` or `"vue-spa"`; `deployTarget`, e.g. `"cloudflare"`,
@@ -229,7 +259,7 @@ defaults exist.** The defaults go first; the user can name anything else through
 ```
 
 If the user names another library, follow its current official docs the same way, and check that it works in a
-client-only Vite SPA (no SSR-only setup). Record both answers in the manifest (step 6). The framework reference says how to
+client-only Vite SPA (no SSR-only setup). Record both answers in the manifest (step 7). The framework reference says how to
 set up the defaults.
 
 **c. Deploy reference.** Cloudflare → `references/deploy/cloudflare.md`; any other target → that file as the checklist,
@@ -247,7 +277,7 @@ step 1b question and a file under `references/deploy/`.
     `multiSelect: true`).
 
   Read the chosen clients' `x_authentication_flow_allowlist` from the config instead of asking. Client IDs are not baked
-  into the app. A test client for localhost is set up in step 5.
+  into the app. A test client for localhost is set up in step 6.
 - **OAuth providers:** read `identity.oauth.providers`; don't ask about them.
   - Providers listed: use them (alias, type, `credentials_behavior`), and apply the Apple and demo-credential notes in
     `references/flow-config.md`.
@@ -256,8 +286,8 @@ step 1b question and a file under `references/deploy/`.
     and ask whether they want social login in the UI (AskUserQuestion: "No, leave it out (Recommended)" / "Yes"). On "Yes",
     ask them to add the provider(s) in the Portal (Authentication → Social / Enterprise Login) and share the updated config.
     Until then, the UI doesn't render an OAuth button for a provider that doesn't exist.
-- **Hosting domain:** don't ask now. Nobody knows the deployed host before deploying: test on `localhost` (step 5) and
-  choose the domain in step 7. In step 2, just warn about the [Cross-site limitations](#cross-site-limitations) that
+- **Hosting domain:** don't ask now. Nobody knows the deployed host before deploying: test on `localhost` (step 6) and
+  choose the domain in step 8. In step 2, just warn about the [Cross-site limitations](#cross-site-limitations) that
   apply to *this* config, if the UI ends up on a domain outside Authgear's site.
 - **Project location:** look at the current directory first. If it is empty, or looks like a fresh repo (e.g. only
   `.git`, `README`, `LICENSE`, `.gitignore`, no `package.json` or source), recommend **"Current directory"**. Otherwise
@@ -265,8 +295,6 @@ step 1b question and a file under `references/deploy/`.
   description.
 - **Project name (required; always ask, never pick one yourself):** plain text, on its own. It becomes the project
   directory (if a subdirectory), the `package.json` name and the deploy name (e.g. the Cloudflare Worker name).
-
-Don't ask about branding (product name, logo, colours). Build a polished, neutral UI (`ui-implementation.md` §15); the user restyles it afterwards.
 
 ### 2. Analyze the YAML and agree on a screen plan
 
@@ -284,18 +312,24 @@ Read `references/flow-config.md` and do the following:
 4. Run the **review checklist** in `references/flow-config.md`. It covers missing
    `check_account_status` / `change_password` gates, `select_account`
    requirements, passkey and same-site caveats, OAuth callback needs, and
-   `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 7).
-5. Present the plan to the user: the routes, the screens in each flow, and the
-   warnings. Use a compact table or tree. Get confirmation before writing code.
-   Ask the user about each security-gate warning; don't silently "fix" their YAML.
+   `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 8).
+5. Ask the short choices **before** the screen plan, with AskUserQuestion, in their own reply. Do not write them as "(a) or (b)" or as a blank to fill in. Include only the questions that apply:
+   - **Apple**, when a reachable provider has `type: apple`: the widget options are "加一個接收 POST 的路由" (turns Apple's POST into a redirect to `/oauth-callback`) and "這個 Custom UI 先不要 Apple". Recommend the route when they want Apple on this UI. They can type another approach.
+   - **Default phone country code**, when a reachable screen asks for a phone number: options `+886`（台灣）, `+852`（香港）, `+1`（美國／加拿大）, `+86`（中國）. Mark `+886` Recommended when the user writes Traditional Chinese or Cantonese. They can type another code with Other.
+6. Present the screen plan to the user: the routes, the screens in each flow, and the
+   warnings. Use a compact table or tree. The Apple decision and the chosen country code are already settled, so write them into the rows (for example "不含 Apple", "預設 +886"). Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the visual add-on or writing application code.
 
-### 3. Scaffold the project
+### 3. Pick a layout
+
+Only after steps 1–2. Read `references/design-guidance.md`. Show `assets/layouts/layout-picker.html` in the chat with `BRAND` filled. The first view is the three layouts and nothing is selected. Do not open the adjustment step yourself. Wait until the user clicks one, then they adjust roundness, density, type, and light or dark there. If there is no picture, extend the logo; do not draw unrelated circles. Wait for the JSON they paste back. Do not open a browser, generate PNGs, or ask these visual choices with a question widget. Get that result before scaffolding.
+
+### 4. Scaffold the project
 
 Follow the framework reference, e.g. `references/frameworks/react-spa.md` (for another framework, the mapping agreed in step 1b). It tells
 you which official docs to read first and what the scaffold must include. Use
 the package manager the user prefers; default to npm.
 
-### 4. Implement the flows
+### 5. Implement the flows
 
 Read `references/ui-implementation.md` (the rules every Custom UI must follow) and
 `references/authflow-api.md`. For each screen in the plan, fetch the upstream spec section
@@ -314,15 +348,20 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 4. **Entry routes** for each entry flow (e.g. `/login`, `/signup`, `/forgot-password`),
    **plus** `/oauth-callback` if OAuth is reachable, **plus** a reset-password link route (e.g.
    `/reset-password?code=…`) if account recovery uses `otp_form: link` and the user wants the link to open
-   the Custom UI. That also needs an email template change; see `ui-implementation.md` §6. Keep the authorization query
-   intact when moving between entry routes.
+   the Custom UI (that also needs an email template change; see `ui-implementation.md` §6), **plus** a **dev-only
+   `/__preview` screen gallery** guarded strictly by `import.meta.env.DEV` (or the framework's dev-only equivalent with
+   lazy `import()`, so production builds strip both the gallery and `src/authflow/__fixtures__/`). `/__preview` renders
+   every reachable screen and error fixture inside the real `AuthShell` and `theme.css` with step, light/dark, and locale
+   switchers. Keep the authorization query intact when moving between entry routes.
 5. **Error mapping.** Follow `references/error-handling.md`.
 6. **Translations.** No hard-coded user-facing text: generate JSON translation files for every language in
    `localization.supported_languages`, and pick the language from `ui_locales` (`ui-implementation.md` §14).
-7. **Look and accessibility.** Follow the visual design baseline (`ui-implementation.md` §15): theme tokens in one
-   place, light and dark mode, a polished card layout, proper button/input/alert states. No branding; the user restyles
-   it. Use labelled inputs, the correct `autocomplete` attribute on each field (`username`, `current-password`,
-   `new-password`, `one-time-code`, `webauthn`), and visible focus states. Make the layout work on mobile.
+7. **Look and accessibility.** Use the layout and roundness from step 3 (`references/design-guidance.md`) and
+   follow the visual design baseline (`ui-implementation.md` §15): `src/theme.css` tokens in
+   light and dark mode, the chosen layout (`center` / `left` / `right`), and proper button/input/alert states. Use labelled plain `<form>`/`<input>`/`<button>`
+   controls, the correct `autocomplete` attribute on each field (`username`, `current-password`, `new-password`,
+   `one-time-code`, `webauthn`), visible focus states, and zero layout jump on inline errors. Make the layout work on
+   mobile.
 8. **Unit tests for the integration code.** Write them alongside each piece (and commit them with it), so a later update
    that breaks the integration fails a test instead of failing for real users. They run offline: mock `fetch` and the
    websocket, never call Authgear. Cover what talks to Authgear, not visual details:
@@ -345,10 +384,11 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    Build the fixtures from the upstream spec and the source's `json` tags (and, after the browser test, from real
    responses with tokens and personal data removed). Keep them in one place, e.g. `src/authflow/__fixtures__/`.
 
-### 5. Verify locally
+### 6. Verify locally
 
-1. Type-check, run the unit tests, and build. Fix every error and failing test.
-2. Start the dev server. Ask the user to set up a **test client** in the Authgear Portal: a
+1. Type-check, run the unit tests, and build. Fix every error and failing test. Also verify that the production build output does not bundle the dev-only `/__preview` gallery.
+2. Start the dev server. First share the **dev-only screen gallery URL** (e.g. `http://localhost:5173/__preview`) so the user can immediately inspect every reachable step, error state, mobile/desktop width, and light/dark theme in the real components — and apply any quick visual tweaks — before touching Portal settings.
+   Then ask the user to set up a **test client** in the Authgear Portal: a
    **Single Page Application** or **Native App** client, with its **Custom UI URI** (Applications → the client → Custom UI) set to the
    local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI registered (any URL they control, since the code
    doesn't need to be exchanged). Ask them for its client ID. **If they can't find the Custom UI URI setting**, or saving
@@ -385,7 +425,7 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    Fix what the test finds and commit the fixes (see "Commit step by step"). Without a browser tool, or if the user
    declines, give them a short manual checklist covering the same points.
 
-### 6. Record what was built (required)
+### 7. Record what was built (required)
 
 Write a `.authgear/` folder at the project root. A later update run
 depends on it. It is a hidden folder, so make sure no ignore rule excludes it
@@ -399,6 +439,13 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
     "projectName": "<the name the user gave in step 1d>",
     "framework": "react-spa",
     "ui": { "styling": "tailwindcss", "components": "radix-ui", "i18n": "i18next", "languages": ["en"] },
+    "design": {
+      "layout": "left",
+      "roundness": "medium",
+      "density": "standard",
+      "font": "系統字體",
+      "colorScheme": "light"
+    },
     "deployTarget": "cloudflare",
     "authgearEndpoint": "https://myproject.authgear.cloud",
     "entryFlows": {
@@ -406,7 +453,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
       "signup": { "type": "signup_login", "name": "default", "route": "/signup" },
       "forgotPassword": { "type": "account_recovery", "name": "default", "route": "/forgot-password" }
     },
-    "deploy": { "name": "<worker/project name>", "url": "<deployed URL, after step 7>" },
+    "deploy": { "name": "<worker/project name>", "url": "<deployed URL, after step 8>" },
     "builtAt": "<ISO date>"
   }
   ```
@@ -415,7 +462,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
   screen it produces, the source file(s) that implement it, and the test file(s) that cover it. Also list the
   accepted warnings from step 2 and the reason each was accepted.
 
-### 7. Deploy
+### 8. Deploy
 
 If the user chose **Build only** (step 1b), don't deploy. Give the host requirements listed there, and tell them to set
 the production Custom UI URI once they've deployed.
@@ -426,10 +473,10 @@ command that publishes, confirm with the user: it creates public infrastructure 
 After deploying:
 - Give the deployed URL.
 - Tell the user to set the **Custom UI URI** of the production client(s) to the deployed entry URL.
-  The test client from step 5 can keep the localhost URL.
-- Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), after they update the Custom UI URI.
+  The test client from step 6 can keep the localhost URL.
+- Repeat the step 6 test against the deployed URL (browser test with the same consent, if the user agreed), after they update the Custom UI URI.
 
-### 8. Hand-off checklist
+### 9. Hand-off checklist
 
 Finish with a short checklist of the Portal / provider settings that this build
 depends on. Include only the items that apply:
@@ -462,7 +509,7 @@ If the Custom UI is **cross-site** with Authgear (a different registrable domain
 | "Remember this device" (`device_token`) | Same reason: the device-token cookie may be dropped |
 
 In step 2, if the YAML uses any of these, warn the user that they only work when the UI is hosted on a domain within
-Authgear's site (a custom domain), not on a platform default such as `*.workers.dev`. The domain itself is chosen in step 7:
+Authgear's site (a custom domain), not on a platform default such as `*.workers.dev`. The domain itself is chosen in step 8:
 offer a same-site custom domain there, or ask them to accept the limitation (record it in `flow-map.md`).
 
 ## Reauthentication
@@ -491,8 +538,11 @@ When the user provides a new YAML (or asks to "update the custom UI"):
 
 1. Read `.authgear/manifest.json`, `authflow.yaml` and `flow-map.md`.
    Then read the project's current source, because the user may have edited it.
-   Don't ask the framework or UI-stack questions again. Build new screens with the styling and component library in
-   `manifest.ui` (older manifests without `ui`: infer them from `package.json` and the existing code).
+   Don't ask the framework or UI-stack questions again, and **don't re-run the visual design picker** unless the user
+   explicitly asks to restyle or redesign the UI. Build new screens with the styling, component library, `AuthShell`
+   layout, and `src/theme.css` tokens already in `manifest.ui` / `manifest.design` (older manifests without `ui` or
+   `design`: infer them from `package.json`, `src/theme.css`, and the existing components). Also keep the dev-only
+   `/__preview` fixtures updated with any added or changed screens.
 2. Diff the new YAML against `.authgear/authflow.yaml` **semantically**.
    Compare by flow `type`+`name` and step position or `name`, not by text lines. Classify each change:
    - **Added screens**: a new step type, identification, authentication, or nested branch.
@@ -500,16 +550,16 @@ When the user provides a new YAML (or asks to "update the custom UI"):
    - **Changed parameters**: e.g. `target_step`, `optional`, `bot_protection`,
      `allowed_channels`, form fields, or flow renames. Usually these only change config or dispatch.
    - **Entry-flow changes**: a new or renamed flow, or a change of `signup` ↔ `signup_login`. If the new YAML no longer defines a flow the UI uses (removed, or left to be generated), stop and handle it as in step 1a.
-3. Re-run the review checklist (step 2.4) on the new YAML. Show the user the change
-   plan: files to add, change, and delete, plus new warnings. Get confirmation.
+3. Re-run the review checklist (step 2) on the new YAML. Show the user the change
+   plan: files to add, change, and delete, plus new warnings. Get confirmation with AskUserQuestion.
 4. Apply the changes. Keep the user's custom edits (styling, copy) unless they conflict. Add every new string to **all** translation files, using the i18n approach in `manifest.ui`.
    Run the existing unit tests **before** changing anything (a failing baseline means the project was already broken;
    tell the user). Add or update tests for every added or changed screen, and delete tests only for removed screens.
    Never weaken or delete a test just to make it pass: a failure means the change broke the integration, unless the
    behaviour change is intended, in which case say so in the commit message.
-5. Verify (step 5). Then overwrite `authflow.yaml`, update `manifest.json`
+5. Verify (step 6). Then overwrite `authflow.yaml`, update `manifest.json`
    (`builtAt`, `entryFlows`) and `flow-map.md`.
-6. Ask whether to redeploy. If yes, follow step 7.
+6. Ask whether to redeploy. If yes, follow step 8.
 
 When the framework or deploy target changes, treat it as a new project. Reuse the
 screen plan and the copy, not the code.
@@ -519,11 +569,15 @@ screen plan and the copy, not the code.
 | File | Read when |
 |------|-----------|
 | `references/flow-config.md` | Step 2 and every update. Links to the config schema and specs, the analysis procedure, and the review checklist. |
-| `references/authflow-api.md` | Step 4. Source map (which upstream file answers which question) and verified errata. |
-| `references/ui-implementation.md` | Step 4. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection. |
-| `references/error-handling.md` | Step 4. Links to the error sources, mapping rules, and gotchas (InvariantViolated causes, lockout vs rate limit). |
-| `references/frameworks/react-spa.md` | Step 3 when the framework is React (SPA). Links to the official docs and the scaffold requirements. |
-| `references/deploy/cloudflare.md` | Step 7 when the target is Cloudflare. Links to the official docs and the deploy requirements. |
+| `SKILL.md` | This file. Every new project starts with the USER-FACING COPY, then steps 0–9. |
+| `references/first-reply-canonical.md` | Self-check and forbidden summary patterns |
+| `references/design-guidance.md` | Step 3. Interactive HTML: pick 置中 / 置左 / 置右, then adjust that layout. |
+| `assets/layouts/layout-picker.html` | Step 3. Fill `BRAND` and show it in the chat, starting on the three layouts. |
+| `references/authflow-api.md` | Step 5. Source map (which upstream file answers which question) and verified errata. |
+| `references/ui-implementation.md` | Step 5. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection, visual baseline. |
+| `references/error-handling.md` | Step 5. Links to the error sources, mapping rules, and gotchas (InvariantViolated causes, lockout vs rate limit). |
+| `references/frameworks/react-spa.md` | Step 4 when the framework is React (SPA). Links to the official docs, scaffold requirements, and dev-only `/__preview` gallery. |
+| `references/deploy/cloudflare.md` | Step 8 when the target is Cloudflare. Links to the official docs and the deploy requirements. |
 
 To add a framework or deploy target later, add a file under `references/frameworks/`
 or `references/deploy/` with the same structure, and add the option to the
