@@ -87,9 +87,9 @@ Read it again whenever the user says they changed something in the Portal, rathe
 |---|---|---|
 | Add a flow definition to `authentication_flow` | Step 1a / update mode, a needed flow isn't defined | The drafted YAML from step 1a. Never edit or remove the user's existing flows. |
 | Create a **test client** | Step 5 | Model it on what the Portal's Create Application screen writes for an SPA (`portal/src/graphql/portal/CreateOAuthClientScreen.tsx`): a random hex `client_id`, a `name` saying it's for local Custom UI testing, `x_application_type: spa`, `redirect_uris`, `grant_types`, `response_types`, plus `x_custom_ui_uri` = the local entry URL. |
-| Set a client's Custom UI URI (`x_custom_ui_uri`) | Step 5 (test client), step 7 (production clients) | Never point a production client at `localhost`. |
+| Set the project's Custom UI pages (`ui.custom_ui_endpoints`: `authentication`, plus `account_recovery` / `login_link` if built) | Step 7, after deploying | The preferred way to point Authgear at the Custom UI. Project-wide: sign-in and links for every client go there. Never set them to `localhost` unless the user confirms the project has no real users. If a key already has another value, ask before replacing it. |
+| Set or clear a client's own Custom UI URI (`x_custom_ui_uri`) | Step 5 (the test client), step 7 (clearing a stale one on a production client) | Never point a production client at `localhost`. |
 | Create the app's client | Step 1d, no client exists | Only with the app type and redirect URIs from the user; otherwise send them to Portal → Applications. |
-| Set the project's Custom UI pages (`ui.custom_ui_endpoints`: `account_recovery`, `login_link`, and `authentication` only if the user wants every client on the Custom UI) | Step 7, after deploying | Project-wide: links for every client go there. Never set them to `localhost` unless the user confirms the project has no real users. If a key already has another value, ask before replacing it. |
 | Add native apps (`x_native_apps`) | Hand-off, passkeys in a native app's WebView | Needs the iOS/Android app details from the user. |
 
 Everything else stays in the Portal or with the user: OAuth providers and anything else that needs a secret,

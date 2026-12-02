@@ -62,4 +62,5 @@ To find the source of any `reason`, search the repo for `WithReason("<Reason>")`
 - Bot protection: the spec's `BotProtectionRequired` doesn't exist in the source. A missing `bot_protection` input fails
   schema validation (`ValidationFailed`). A bad or expired token gives `BotProtectionVerificationFailed`; reset the widget
   and let the user retry. `BotProtectionVerificationServiceUnavailable` means the provider is down; show a retry message.
-- A network `TypeError` (no response) is almost always CORS. In dev, hint that the client's Custom UI URI (Portal: Applications → the client → Custom UI) may not match this origin.
+- A network `TypeError` (no response) is almost always CORS. In dev, hint that this origin may not be registered as a Custom UI page (the project's Custom UI pages, or the test
+  client's Custom UI URI).

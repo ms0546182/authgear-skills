@@ -49,12 +49,12 @@ before the parent's next sibling step. `target_step` refers to another step by i
 Warnings: …
 ```
 
-Choosing entry routes: Authgear sends every user to the **one** Custom UI sign-in page (the client's Custom UI URI, or
-the project's `ui.custom_ui_endpoints.authentication`), and passes no "page" hint. Make that URI the login route. Link
+Choosing entry routes: Authgear sends every user to the **one** Custom UI sign-in page (the project's
+`ui.custom_ui_endpoints.authentication`, or a client's own Custom UI URI), and passes no "page" hint. Make that URI the login route. Link
 to the other entry routes, keeping the query string. The pages that links open (`/reset-password`, `/login-link`) are
 separate keys of `ui.custom_ui_endpoints`, not entry routes.
 `reauth` is needed only if the user's app reauthenticates (SKILL.md → Reauthentication). It uses the same
-Custom UI URI and is chosen by `id_token_hint`. `promote` is needed only if the user asks for it.
+sign-in page and is chosen by `id_token_hint`. `promote` is needed only if the user asks for it.
 
 ## Review checklist (run on every new or changed YAML)
 

@@ -14,8 +14,8 @@ How it works end-to-end:
 
 ```
 User's app → Authgear /oauth2/authorize?client_id=…
-  → Authgear redirects the browser to the client's Custom UI URI (x_custom_ui_uri, else the project's
-    ui.custom_ui_endpoints.authentication) with the
+  → Authgear redirects the browser to the project's Custom UI sign-in page (ui.custom_ui_endpoints.authentication;
+    a client's own x_custom_ui_uri overrides it) with the
     authorization query appended (x_ref, client_id, redirect_uri, state, ui_locales, …)
   → Custom UI creates a flow: POST {endpoint}/api/v1/authentication_flows {type, name, url_query}
   → Custom UI renders whatever action the response asks for, POSTs input to /states/input, repeats
@@ -56,11 +56,17 @@ ui.custom_ui_endpoints (account_recovery, login_link) if set, otherwise Authgear
   latest version. Fetch the linked files before implementing. The references only add what
   upstream doesn't say: the workflow, the review checklist, and errata where the spec and the
   server disagree. If an erratum no longer matches upstream, trust upstream.
+- **Prefer the project's Custom UI pages (`ui.custom_ui_endpoints`) over per-client Custom UI URIs.** Production uses
+  `authentication` (sign-in), plus `account_recovery` / `login_link` for link pages: one setting that covers every
+  client, including ones added later. Use a client's own Custom UI URI (`x_custom_ui_uri`) only for the localhost test
+  client (step 5), so real users are never sent to `localhost`, or when the user explicitly wants different clients on
+  different UIs. Both are rejected with "custom ui is disallowed" when Custom UI isn't on the plan; switching from one
+  to the other doesn't get around that.
 - **Never ask the user to edit raw config keys.** Most users don't know how to, and it's easy to break the project.
   Read the config to learn things, but when a setting must change, tell the user **where in the Portal** to change it,
   using the Portal's labels:
-  - Custom UI URI (`x_custom_ui_uri`): **Applications → (the client) → Custom UI → Custom UI URI**. If that section is
-    missing, Custom UI isn't on their plan; they contact Authgear support.
+  - A client's Custom UI URI (`x_custom_ui_uri`, used for the test client): **Applications → (the client) → Custom UI →
+    Custom UI URI**. If that section is missing, Custom UI isn't on their plan; they contact Authgear support.
   - Native apps for passkeys in WebViews (`x_native_apps`): **Applications → (the native app client) → Passkeys & passwords
     in mobile apps → Add iOS app / Add Android app**. It only takes effect on a custom domain.
   - Settings with **no Portal UI**, such as the flow allowlist (`x_authentication_flow_allowlist`) and flow groups: don't
@@ -140,9 +146,10 @@ add it (Portal: Advanced → Edit Config, or their config source), and you conti
 `signup_login_flows`, `account_recovery_flows`, `reauth_flows`). Then ask the user which flow each entry point uses (login,
 signup or signup-login, forgot password, reauth if needed). Use AskUserQuestion with the flow names as options when they
 fit; if a type has exactly one defined flow, use it and say so.
-Also read `ui.authentication_flow.groups` and the `x_authentication_flow_allowlist` of the client(s) that will use the
-Custom UI (ask which clients first, from `oauth.clients`): if a client has an allowlist, only offer the flows it allows,
-without mentioning the allowlist (it has no Portal UI). The Custom UI picks the flow by name when it creates it, so this choice is
+Also read `ui.authentication_flow.groups` and every client's `x_authentication_flow_allowlist` (with the project sign-in
+page, every client uses the Custom UI): only offer flows that every client with an allowlist allows, without mentioning
+the allowlist (it has no Portal UI). If no flow suits all of them, tell the user which client can't use which flow, in
+plain words, and let them choose. The Custom UI picks the flow by name when it creates it, so this choice is
 the user's.
 
 Some runtime behaviour is set **outside** `authentication_flow`. Read these from the config (or ask, if the user only
@@ -262,11 +269,10 @@ step 1b question and a file under `references/deploy/`.
     the updated config or its client ID (with the Portal MCP server, read the config again instead; or create the client
     through it, see `references/portal-mcp.md`).
   - Exactly one: use it; just mention which.
-  - More than one: ask which one(s) will use the Custom UI (AskUserQuestion, options = client names + IDs,
-    `multiSelect: true`).
+  - More than one: don't ask which; the project sign-in page applies to all of them. Just list them. If a client already
+    has its own Custom UI URI pointing elsewhere, mention that it will keep using that UI.
 
-  Read the chosen clients' `x_authentication_flow_allowlist` from the config instead of asking. Client IDs are not baked
-  into the app. A test client for localhost is set up in step 5.
+  Client IDs are not baked into the app. A test client for localhost is set up in step 5.
 - **OAuth providers:** read `identity.oauth.providers`; don't ask about them.
   - Providers listed: use them (alias, type, `credentials_behavior`), and apply the Apple and demo-credential notes in
     `references/flow-config.md`.
@@ -296,7 +302,7 @@ Read `references/flow-config.md` and do the following:
    anything that Authgear would reject.
 2. Use the **entry flows** the user chose in step 1a (the `type` + `name` the UI creates for login, for signup or a
    combined `signup_login`, for forgot-password, and for reauth if the app reauthenticates). All of them, and every flow
-   they reference, must be defined in the YAML (step 1a). If the client has a flow allowlist, check that the chosen flows are in it.
+   they reference, must be defined in the YAML (step 1a). If any client has a flow allowlist, check that the chosen flows are in it.
 3. Walk each entry flow's step tree, following `signup_login` →
    `signup_flow`/`login_flow` references and nested `steps`. List every
    **screen** the user can see and the input each screen submits. Get each screen's response and input shape
@@ -448,50 +454,49 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
 ### 7. Deploy
 
 If the user chose **Build only** (step 1b), don't deploy. Give the host requirements listed there, and tell them to set
-the production Custom UI URI (and the Custom UI pages for links, below) once they've deployed.
+the project's Custom UI pages (below) once they've deployed.
 
 Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
 step 1b). Before running any
 command that publishes, confirm with the user: it creates public infrastructure on their account.
 After deploying:
 - Give the deployed URL.
-- Tell the user to set the **Custom UI URI** of the production client(s) to the deployed entry URL, or, with the Portal
-  MCP server, offer to set it yourself (after their confirmation). The test client from step 5 can keep the localhost URL.
-- If the build has link pages, set the project's **Custom UI pages** to the deployed URLs: `account_recovery` →
-  `https://<host>/reset-password`, `login_link` → `https://<host>/login-link`. Ask first, and say that this is
-  project-wide: reset and login links for **every** client (including clients on Authgear's own UI, and Admin-API resets)
-  will open the Custom UI. If either is already set to another URL, show it and ask before replacing it. There's no Portal
-  UI for these, so with the Portal MCP server, set them yourself after confirmation (`references/portal-mcp.md`);
-  otherwise give the exact YAML for Advanced → Edit Config, e.g.
+- Set the project's **Custom UI pages** to the deployed URLs: `authentication` → the entry route (e.g.
+  `https://<host>/login`), plus `account_recovery` → `https://<host>/reset-password` and `login_link` →
+  `https://<host>/login-link` if those pages were built. Ask first, and say what it means: sign-in for **every** client
+  (including the Portal's `tester` and dynamically registered clients), and reset / login links for every client
+  (including Admin-API resets), go to the Custom UI. Clients with their own Custom UI URI keep it, so if a production
+  client still has one (e.g. from an earlier setup), offer to clear it. If a key is already set to another URL, show it
+  and ask before replacing it. There's no Portal UI for these, so with the Portal MCP server, set them yourself after
+  confirmation (`references/portal-mcp.md`); otherwise give the exact YAML for Advanced → Edit Config, e.g.
   ```yaml
   ui:
     custom_ui_endpoints:
+      authentication: https://<host>/login
       account_recovery: https://<host>/reset-password
       login_link: https://<host>/login-link
   ```
   merged into the existing `ui:` section (keep its other keys). Saving fails with "custom ui is disallowed" if Custom UI
-  isn't on their plan. Leave `authentication` unset unless the user wants **every** client, including the `tester`
-  client and dynamically registered ones, to sign in through the Custom UI. A client's own Custom UI URI still wins,
-  and the project page doesn't make its origin a valid redirect URI.
-- Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), after they
-  update the Custom UI URI, including a real reset link and login link if those pages were built.
+  isn't on their plan. The project page doesn't make its origin a valid redirect URI; that's fine, since the Custom UI
+  doesn't need one. The test client from step 5 keeps its own localhost Custom UI URI; offer to delete that client when
+  the user no longer needs it.
+- Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), with one of
+  the user's real clients, including a real reset link and login link if those pages were built.
 
 ### 8. Hand-off checklist
 
 Finish with a short checklist of the Portal / provider settings that this build
 depends on. Include only the items that apply, and mark the ones already done through the Portal MCP server:
-- **Custom UI enabled on the plan** (`custom_ui_enabled`): if the Custom UI URI setting is missing in the Portal, or
-  saving it fails with "custom ui is disallowed", contact Authgear support.
-- **Custom UI URI.** Portal: Applications → the client → Custom UI → Custom UI URI. Authgear redirects sign-ins to it,
-  and allows its origin for CORS.
+- **Custom UI enabled on the plan** (`custom_ui_enabled`): if saving fails with "custom ui is disallowed", or the Custom
+  UI section is missing on the Applications pages, contact Authgear support.
+- **The project's Custom UI pages** (step 7): sign-in, and the link pages if built, point at the deployed URLs. Authgear
+  sends sign-ins and links there, and allows their origins for CORS.
 - **Authorized redirect URIs** for the user's app. The Custom UI doesn't need one for itself.
 - **OAuth providers.** Add `{custom-ui-origin}/oauth-callback` to each provider's own
   console as an authorized redirect URI. This is not Authgear's `/sso/oauth2/callback/...` URL.
 - **Bot protection site key**, if the YAML enables `bot_protection`. Add the Custom UI's hostnames (and `localhost`) to
   the key's allowed hostnames at Cloudflare Turnstile / Google reCAPTCHA.
 - **Hosting domain.** See [Cross-site limitations](#cross-site-limitations).
-- **Custom UI pages for links**, if `/reset-password` or `/login-link` were built: the project's `account_recovery` /
-  `login_link` pages point at the deployed URLs (step 7). Project-wide, for every client. No template change is needed.
 - **Mobile apps**, if passkeys are used inside a native app's WebView. Portal: Applications → the native app client →
   Passkeys & passwords in mobile apps → Add iOS app / Add Android app (needs a custom domain). This is in addition to the
   domain rule (`authflow-api.md` → passkey erratum).
@@ -515,7 +520,7 @@ offer a same-site custom domain there, or ask them to accept the limitation (rec
 ## Reauthentication
 
 When the user's app asks a signed-in user to confirm their identity again (e.g. the SDK's `reauthenticate`), Authgear
-redirects to the same Custom UI URI. It forwards `id_token_hint` (but not `prompt`).
+redirects to the same Custom UI sign-in page. It forwards `id_token_hint` (but not `prompt`).
 
 - Detect `id_token_hint` in the authorization query, and create a **`reauth`** flow (one defined in `reauth_flows`; a
   generated one isn't supported, see step 1a) instead of `login`, still sending `url_query` in the body. Confirm with the user that their app only sends
@@ -561,7 +566,8 @@ When the user provides a new YAML (or asks to "update the custom UI"):
    behaviour change is intended, in which case say so in the commit message.
 5. Verify (step 5). Then overwrite `authflow.yaml`, update `manifest.json`
    (`builtAt`, `entryFlows`) and `flow-map.md`.
-6. Ask whether to redeploy. If yes, follow step 7.
+6. Ask whether to redeploy. If yes, follow step 7. If production clients still use their own Custom UI URI (an earlier
+   build), offer to switch to the project's Custom UI pages as in step 7.
 
 When the framework or deploy target changes, treat it as a new project. Reuse the
 screen plan and the copy, not the code.
