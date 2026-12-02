@@ -14,7 +14,8 @@ How it works end-to-end:
 
 ```
 User's app → Authgear /oauth2/authorize?client_id=…
-  → Authgear redirects the browser to the client's Custom UI URI (x_custom_ui_uri) with the
+  → Authgear redirects the browser to the client's Custom UI URI (x_custom_ui_uri, else the project's
+    ui.custom_ui_endpoints.authentication) with the
     authorization query appended (x_ref, client_id, redirect_uri, state, ui_locales, …)
   → Custom UI creates a flow: POST {endpoint}/api/v1/authentication_flows {type, name, url_query}
   → Custom UI renders whatever action the response asks for, POSTs input to /states/input, repeats
@@ -22,6 +23,9 @@ User's app → Authgear /oauth2/authorize?client_id=…
     (account_recovery is created without x_ref, so it finishes with no finish_redirect_uri and shows a
      success screen; see ui-implementation.md §3)
   → Authgear completes OIDC and redirects back to the user's app
+
+Emailed/SMS links (password reset, login link approval) open the project's Custom UI pages in
+ui.custom_ui_endpoints (account_recovery, login_link) if set, otherwise Authgear's own pages.
 ```
 
 ## Principles
@@ -62,18 +66,21 @@ User's app → Authgear /oauth2/authorize?client_id=…
   - Settings with **no Portal UI**, such as the flow allowlist (`x_authentication_flow_allowlist`) and flow groups: don't
     mention them to the user and don't ask them to change them. Work within them (e.g. only offer flows the client is
     allowed to create).
-  - The one exception is the flow definitions themselves (step 1a): there is no Portal UI for them, so a missing flow can
-    only be added in Advanced → Edit Config. Give the user the exact YAML and where to paste it, and offer to walk them
-    through it.
+  - The exceptions are settings the Custom UI needs that have no Portal UI, so they can only be changed in
+    **Advanced → Edit Config**: the flow definitions (step 1a), and the project's Custom UI pages (`ui.custom_ui_endpoints`,
+    step 7). With the Portal MCP server, apply them yourself after confirmation. Without it (the user chose to paste the
+    config at step 1a), give the user the exact YAML, say where in the file it goes, and offer to walk them through it.
+    Don't offer MCP again mid-run.
 
   Keep the raw key names out of what you say to the user; they're for you, to read the config and the source.
 - **Use the Authgear Portal MCP server if it's connected.** If the agent has its tools (`list_projects`,
   `get_project_config`, `update_project_config`), read the config through it instead of asking the user to paste it, and
-  make the config changes this skill needs (flow definitions, the test client, Custom UI URIs, native apps) yourself
+  make the config changes this skill needs (flow definitions, the test client, Custom UI URIs and pages, native apps) yourself
   instead of sending the user to the Portal. **Confirm each change with the user first.** Follow
   `references/portal-mcp.md`. It only covers `authgear.yaml`: secrets (e.g. OAuth providers), templates and domains
-  still go through the Portal. If it isn't connected, offer once (step 1a) to help the user connect it
-  (`references/portal-mcp.md` → Connecting it); if they decline, use the Portal paths above.
+  still go through the Portal. If it isn't connected, recommend connecting it **once, at the start** (step 1a;
+  `references/portal-mcp.md` → Connecting it). If they decline, use the Portal paths above for the rest of the run and
+  don't ask again: MCP servers usually can't be added in the middle of a session.
 - **Commit step by step, in the generated project.** Don't leave all the work unstaged for one commit at the end. Commit
   each completed, working unit as you go, so the user can review, bisect and revert:
   - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 3). If it's inside the
@@ -147,6 +154,8 @@ shared part of it):
 - `identity.oauth.providers` (each `alias`, `type` and `credentials_behavior`): the YAML only says `identification: oauth`.
   This section tells you which providers exist, including whether Apple is used (see the Apple erratum), and which provider
   consoles need the callback URL.
+- `ui.custom_ui_endpoints` (`authentication`, `login_link`, `account_recovery`): project-wide Custom UI pages. Note
+  any that are already set, and to what (another Custom UI may own them); see `references/authflow-api.md` errata.
 - Top-level `account_linking`: whether signup can turn into "sign in to link this account" screens (the default action is `error`).
 - `authenticator.password.force_change`: when false, `change_password` appears only for expired passwords, not for
   policy changes (`intent_login_flow_step_change_password.go`).
@@ -323,9 +332,10 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    a fallback "unsupported step" screen that logs the full action, so a YAML
    change that you haven't built yet fails visibly instead of hanging.
 4. **Entry routes** for each entry flow (e.g. `/login`, `/signup`, `/forgot-password`),
-   **plus** `/oauth-callback` if OAuth is reachable, **plus** a reset-password link route (e.g.
-   `/reset-password?code=…`) if account recovery uses `otp_form: link` and the user wants the link to open
-   the Custom UI. That also needs an email template change; see `ui-implementation.md` §6. Keep the authorization query
+   **plus** `/oauth-callback` if OAuth is reachable, **plus** the pages that links open, if the user wants them (step 2):
+   `/reset-password?code=…` if account recovery can send a link, and `/login-link?code=…` (the login link approval page) if
+   `email_otp_mode` is `login_link`. They're set as the project's `account_recovery` / `login_link` pages in step 7; no
+   template change is needed (`ui-implementation.md` §6). Keep the authorization query
    intact when moving between entry routes.
 5. **Error mapping.** Follow `references/error-handling.md`.
 6. **Translations.** No hard-coded user-facing text: generate JSON translation files for every language in
@@ -348,6 +358,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      the fallback screen.
    - **OAuth state:** adds a `state` only when absent, keeps Authgear's, changes no other parameter; the callback rejects a
      missing or wrong `state` and sends the query unchanged.
+   - **Link pages:** `/reset-password` sends the code without a `state_token`; `/login-link` calls inspect on load and
+     approve **only** after the button click (a test that fails if approve runs on load).
    - **Entry and storage rules:** `urlQuery` capture and override (`ui-implementation.md` §2), Back/reload resume, the
      "start from your app" case.
    - **Errors and i18n:** each mapped `reason` (and `info.cause.kind`) gives the right translation key; locale resolution
@@ -365,8 +377,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    doesn't need to be exchanged). Ask them for its client ID. With the Portal MCP server, offer to create this test client
    yourself instead (`references/portal-mcp.md`); never point an existing production client at localhost. **If they can't find the Custom UI URI setting**, or saving
    it fails with "custom ui is disallowed", Custom UI isn't enabled for their project (it's a plan feature,
-   `oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): ask them to contact Authgear support to enable it. (The built-in `tester` client can't be used,
-   because it never redirects to a Custom UI.) Then open a test authorize URL with that client ID:
+   `oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): ask them to contact Authgear support to enable it. (The built-in `tester` client can't be used:
+   it has no Custom UI URI of its own, and its redirect URI is Authgear's own page.) Then open a test authorize URL with that client ID:
    `{endpoint}/oauth2/authorize?client_id={client_id}&redirect_uri={a registered redirect URI}&response_type=code&scope=openid+offline_access&code_challenge={challenge}&code_challenge_method=S256`.
    Generate the PKCE pair yourself: a random `code_verifier` (43–128 chars), and `code_challenge` =
    base64url(SHA-256(verifier)) without padding. Keep the verifier if you want to exchange the code afterwards.
@@ -384,6 +396,10 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      entry routes keeps the authorization query; Back and reload resume the flow instead of restarting it.
    - **Errors:** e.g. a wrong password or an invalid code shows the mapped message, not raw server text.
    - **Finish:** the browser ends at the test client's redirect URI with a `code` (and the `state` you sent).
+   - **Link pages**, if built: open `/reset-password?code=invalid` and `/login-link?code=invalid` and check that each
+     shows the "invalid or expired link" message (this works from localhost, since the test client's Custom UI URI allows
+     its origin). Real links only reach these pages once the project's pages are set (step 7), because the keys are
+     project-wide. Don't set them to `localhost` unless the user confirms the project has no real users, and restore them afterwards.
    - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
      `reason` when there is one).
    - Screenshots of the main screens at mobile and desktop width, in light and dark mode, and in a second language if
@@ -419,6 +435,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
       "signup": { "type": "signup_login", "name": "default", "route": "/signup" },
       "forgotPassword": { "type": "account_recovery", "name": "default", "route": "/forgot-password" }
     },
+    "linkPages": { "accountRecovery": "/reset-password", "loginLink": "/login-link" },
     "deploy": { "name": "<worker/project name>", "url": "<deployed URL, after step 7>" },
     "builtAt": "<ISO date>"
   }
@@ -431,7 +448,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
 ### 7. Deploy
 
 If the user chose **Build only** (step 1b), don't deploy. Give the host requirements listed there, and tell them to set
-the production Custom UI URI once they've deployed.
+the production Custom UI URI (and the Custom UI pages for links, below) once they've deployed.
 
 Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
 step 1b). Before running any
@@ -440,7 +457,24 @@ After deploying:
 - Give the deployed URL.
 - Tell the user to set the **Custom UI URI** of the production client(s) to the deployed entry URL, or, with the Portal
   MCP server, offer to set it yourself (after their confirmation). The test client from step 5 can keep the localhost URL.
-- Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), after they update the Custom UI URI.
+- If the build has link pages, set the project's **Custom UI pages** to the deployed URLs: `account_recovery` →
+  `https://<host>/reset-password`, `login_link` → `https://<host>/login-link`. Ask first, and say that this is
+  project-wide: reset and login links for **every** client (including clients on Authgear's own UI, and Admin-API resets)
+  will open the Custom UI. If either is already set to another URL, show it and ask before replacing it. There's no Portal
+  UI for these, so with the Portal MCP server, set them yourself after confirmation (`references/portal-mcp.md`);
+  otherwise give the exact YAML for Advanced → Edit Config, e.g.
+  ```yaml
+  ui:
+    custom_ui_endpoints:
+      account_recovery: https://<host>/reset-password
+      login_link: https://<host>/login-link
+  ```
+  merged into the existing `ui:` section (keep its other keys). Saving fails with "custom ui is disallowed" if Custom UI
+  isn't on their plan. Leave `authentication` unset unless the user wants **every** client, including the `tester`
+  client and dynamically registered ones, to sign in through the Custom UI. A client's own Custom UI URI still wins,
+  and the project page doesn't make its origin a valid redirect URI.
+- Repeat the step 5 test against the deployed URL (browser test with the same consent, if the user agreed), after they
+  update the Custom UI URI, including a real reset link and login link if those pages were built.
 
 ### 8. Hand-off checklist
 
@@ -456,8 +490,8 @@ depends on. Include only the items that apply, and mark the ones already done th
 - **Bot protection site key**, if the YAML enables `bot_protection`. Add the Custom UI's hostnames (and `localhost`) to
   the key's allowed hostnames at Cloudflare Turnstile / Google reCAPTCHA.
 - **Hosting domain.** See [Cross-site limitations](#cross-site-limitations).
-- **Email templates**, if a recovery link should open the Custom UI (`ui-implementation.md` §6). This is project-wide:
-  it affects every client, including Admin-API-triggered resets, and must be done for every locale. See the `authflow-api.md` errata.
+- **Custom UI pages for links**, if `/reset-password` or `/login-link` were built: the project's `account_recovery` /
+  `login_link` pages point at the deployed URLs (step 7). Project-wide, for every client. No template change is needed.
 - **Mobile apps**, if passkeys are used inside a native app's WebView. Portal: Applications → the native app client →
   Passkeys & passwords in mobile apps → Add iOS app / Add Android app (needs a custom domain). This is in addition to the
   domain rule (`authflow-api.md` → passkey erratum).
@@ -514,6 +548,9 @@ When the user provides a new YAML (or asks to "update the custom UI"):
    - **Removed screens**: delete the component and its route/dispatch case, unless it is still reachable from another flow.
    - **Changed parameters**: e.g. `target_step`, `optional`, `bot_protection`,
      `allowed_channels`, form fields, or flow renames. Usually these only change config or dispatch.
+   - **Link changes**: e.g. `email_otp_mode` switching to `login_link`, or recovery gaining a link channel. Ask whether
+     to add the matching link page (step 2), and set or clear the project's page in step 7. Removing a page means clearing
+     its key first, or links break.
    - **Entry-flow changes**: a new or renamed flow, or a change of `signup` ↔ `signup_login`. If the new YAML no longer defines a flow the UI uses (removed, or left to be generated), stop and handle it as in step 1a.
 3. Re-run the review checklist (step 2.4) on the new YAML. Show the user the change
    plan: files to add, change, and delete, plus new warnings. Get confirmation.

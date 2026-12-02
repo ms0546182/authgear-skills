@@ -14,6 +14,7 @@ Base: `https://raw.githubusercontent.com/authgear/authgear-server/main/`
 | Lockout / rate limit | `pkg/lib/lockout/error.go`, `pkg/lib/ratelimit/error.go` |
 | Account status errors | `pkg/lib/authn/user/errors.go` |
 | Bot protection errors | `pkg/lib/botprotection/errors.go` |
+| Login link approval page (`/api/v1/login_link/inspect`, `/approve`) | "API" in `docs/specs/login-link.md` |
 | Authflow errors (`AuthenticationFlowNotFound`, `AuthenticationFlowFlowNotFound`, `SelectAccountSessionChanged`, …) | `pkg/lib/authenticationflow/errors.go`, `pkg/lib/authenticationflow/declarative/error.go` |
 
 To find the source of any `reason`, search the repo for `WithReason("<Reason>")`.

@@ -19,6 +19,8 @@ Base: `https://raw.githubusercontent.com/authgear/authgear-server/main/`
 | `select_account` (SSO continuation) | `docs/specs/custom-ui-select-account.md` |
 | `fill_form` / profile forms | `docs/specs/user-profile/profile-filling.md` |
 | Account linking (`account_linking_identification_data`, input `{ index, redirect_uri? }`) | API reference spec "account_linking_identification_data"; `input_account_linking_identification.go`; `docs/specs/account-linking.md` |
+| Custom UI pages (`ui.custom_ui_endpoints`: `authentication`, `login_link`, `account_recovery`), how they resolve, and their origins | `docs/specs/custom-ui.md`, `pkg/lib/config/custom_ui.go` |
+| Login link approval page and its API (`/api/v1/login_link/inspect`, `/approve`) | `docs/specs/login-link.md` |
 | Query params Authgear appends to the Custom UI URI | `addToEndpoint` and `BuildAuthenticationURL` in `pkg/lib/oauth/oidc/ui.go` |
 | Passkeys: rules for a Custom UI page, and passkeys in native-app WebViews | `docs/specs/webauthn.md` ("It may claim the Relying Party ID", "Its origin is accepted"), `docs/specs/passkey-webview.md` |
 | **How Authgear's own Auth UI does it in the browser** (TypeScript; reference only, it's Stimulus/Turbo, not React) | `authui/src/`: `passkey.ts` (WebAuthn (de)serialization, autofill), `authflow_websocket.ts` + `authflow_polling.ts` (link OTP), `countdown.ts` / `resendButton.ts`, `password-policy.ts`, `authflowv2/botprotection/` (Turnstile / reCAPTCHA) |
@@ -71,28 +73,26 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
     where it's silently ignored (`input_node_auth_oob.go`). Auth UI does the same: `authflowv2/enter_oob_otp.go`, `oob_otp_link.go`.
   - `prompt_create_passkey` skip: `{ "skip": true }`, plus optional `do_not_ask_again: true` when allowed
     (`input_prompt_create_passkey.go`).
-- **Emailed links point to Authgear's own pages by default** (`pkg/lib/authn/otp/sender.go`).
-  The message templates can be customized to point at the Custom UI instead (template variables: `Code`, `URL`,
-  `Link`, `Host`).
-  - **Recovery links can be handled by the Custom UI.** Point the forgot-password template's link at e.g.
-    `https://<ui>/reset-password?code={{ .Code }}`. On that page, POST `/states/input` with
-    `{ "input": { "account_recovery_code": "<code>" } }` and **no `state_token`**. The server creates a new
-    recovery flow from the code (`resolveStateTokenFromInput` in `pkg/lib/authenticationflow/service.go`). Continue
-    with `reset_password` → `finished`, then show success and a link to the app.
-    Templates for the link form: the files actually sent are `templates/<lang>/messages/forgot_password_email.txt`,
-    `forgot_password_email.html` and `forgot_password_sms.txt` (registered in `pkg/lib/translation/message_declarations.go`).
-    Each contains `{{ .Link }}`; replace it with the Custom UI URL using `{{ .Code }}`. The user edits these in the
-    Portal: **Branding → Email/SMS Templates → Reset Password by Link**, for each language. Use the files in `resources/authgear/templates/en/messages/` as the starting content. Don't
-    edit `messages/translation.json`, `.mjml` or `.gotemplate` files: they're build-time inputs of the server repo and aren't
-    read when sending (`matchTemplatePath` in `pkg/util/template/resource.go`).
-    **Warn the user before offering this; the change is project-wide.** The template gets no client context
-    (`PartialTemplateVariables` in `pkg/lib/translation/variables.go`), so:
-    - resets from **every** client, including ones that use Authgear's own UI, will open the Custom UI;
-    - templates are **per locale** (`templates/<lang>/messages/`), so every language the project sends must be changed.
-    (The `forgot_password_oob_*` templates are the code form; see `pkg/lib/translation/message_declarations.go`.)
-  - **Magic login links (`*_login_link`) can't be approved from a Custom UI.** Approval exists only in the Auth UI
-    handler `pkg/auth/handler/webapp/authflowv2/verify_login_link.go`. (The `pkg/latte` workflow intents are legacy;
-    never use them.) Keep those links on Authgear's page; the Custom UI waits with the websocket/`check`.
+- **Emailed links go to the project's Custom UI pages, if set** (`docs/specs/custom-ui.md`, `buildLinkURL` in
+  `pkg/lib/authn/otp/sender.go`). `ui.custom_ui_endpoints` has three optional keys: `authentication`, `login_link` and
+  `account_recovery`. When `login_link` / `account_recovery` is set, every link of that kind (email and SMS, every
+  locale) becomes `<page>?code=…`, keeping the page URL's own query. When it isn't set, the link goes to Authgear's page.
+  These keys are project-wide, not per client, and a client's `x_custom_ui_uri` doesn't change them. Don't edit the
+  message templates for this; that was the workaround before these keys existed.
+  - **Recovery links (`account_recovery`).** On that page, POST `/states/input` with
+    `{ "input": { "account_recovery_code": "<code>" } }` and **no `state_token`**. The server creates a new recovery flow
+    from the code (`resolveStateTokenFromInput` in `pkg/lib/authenticationflow/service.go`). Continue with
+    `reset_password` → `finished`, then show success and a link to the app. Resets triggered through the Admin API land
+    here too, with no `from_admin_api` flag, so the page mustn't assume the user came from a sign-in.
+  - **Login links (`login_link`).** The page is the approval page in `docs/specs/login-link.md`. The link can be opened on
+    any device, so it has no flow and no `state_token`. On load, POST `/api/v1/login_link/inspect` with `{ "code" }`;
+    on error (`InvalidOTPCode`) say the link is invalid, used or expired, and offer no approve button. POST
+    `/api/v1/login_link/approve` with `{ "code" }` **only when the user taps a button**, never on load: email scanners
+    open links automatically. On success, tell the user to return to the device or tab where they started. The flow
+    that sent the link then continues there (its websocket receives `{"kind":"refresh"}`). Errors: `InvalidOTPCode`
+    (403), `RateLimited` / `TooManyRequest` (429). (Auth UI's own page: `authflowv2/verify_login_link.go`. The
+    `pkg/latte` workflow intents are legacy; never use them.) Without a `login_link` page, links are approved on
+    Authgear's page, and the Custom UI only waits with the websocket/`check`.
 - **Create `account_recovery` flows without `x_ref`.** Send `url_query` with `x_ref` removed (keep `client_id`, `ui_locales`,
   `state`, etc.). Reason: `x_ref` attaches the OAuth session, whose redirect URI is the consent endpoint (`ui.go`). A recovery
   flow never signs anyone in, so it would finish with a bare consent URL as `finish_redirect_uri`, and following it fails with
@@ -105,7 +105,7 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
 - **Passkeys.** The Relying Party ID is the host of `http.public_origin`. The rules are in `docs/specs/webauthn.md`:
   - **In a browser,** the page must be on that host or a subdomain of it. Same-site is not enough: with Authgear at
     `auth.example.com`, `ui.auth.example.com` works and `ui-b.example.com` doesn't. The Custom UI's origin must also be
-    registered as the client's `x_custom_ui_uri`.
+    registered as a Custom UI sign-in page: a client's `x_custom_ui_uri`, or the project's `authentication` page.
   - **In a native app's WebView,** the browser rule above **still applies**. In addition, the app must be listed in the
     client's `x_native_apps`, which the user sets in the Portal (Applications → the native app client → Passkeys &
     passwords in mobile apps) (`docs/specs/passkey-webview.md`, "A Custom UI in a WebView follows Where a ceremony may run").
@@ -129,12 +129,18 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
 - **Websocket (link OTP)** accepts the same origins as CORS (`pkg/auth/handler/api/authenticationflow_v1_websocket.go`).
 - **Reauthentication.** Authgear forwards `id_token_hint` (and `login_hint`) to the Custom UI, but not `prompt`
   (`BuildAuthenticationURL` in `pkg/lib/oauth/oidc/ui.go`). See SKILL.md → Reauthentication.
-- **The built-in `tester` client never reaches a Custom UI.** It's constructed with no `x_custom_ui_uri`
-  (`pkg/lib/tester/client.go`, `pkg/lib/oauthclient/resolver.go`), and its redirect URI is Authgear's own `/tester` page.
-  Test with an SPA or Native client that has the Custom UI URI (SKILL.md step 5).
+- **The sign-in page is resolved per request** (`ResolveCustomUIAuthenticationURI` in `pkg/lib/config/custom_ui.go`):
+  the client's `x_custom_ui_uri`, else the project's `ui.custom_ui_endpoints.authentication`, else Auth UI. The project
+  page applies to **every** client, including DCR/CIMD clients and the built-in `tester` client. Unlike a client's own
+  `x_custom_ui_uri`, it does **not** implicitly allow redirect URIs on its origin.
+- **The built-in `tester` client isn't a usable test client.** It has no `x_custom_ui_uri`
+  (`pkg/lib/tester/client.go`, `pkg/lib/oauthclient/resolver.go`), so it reaches the Custom UI only through the project's
+  `authentication` page, and its redirect URI is Authgear's own `/tester` page. Test with an SPA or Native client that
+  has the Custom UI URI (SKILL.md step 5).
 - **CORS allow-list** (`pkg/lib/infra/middleware/cors_matcher.go`): the request host, `http.allowed_origins`, the
-  CORS env var, and every OAuth client's `redirect_uris`, `x_custom_ui_uri` and `x_pre_authenticated_url_allowed_origins`, plus
-  SAML ACS / SLO URLs. Use `x_custom_ui_uri` for the Custom UI; it's also what makes Authgear redirect there.
+  CORS env var, every OAuth client's `redirect_uris`, `x_custom_ui_uri` and `x_pre_authenticated_url_allowed_origins`, every
+  URI in `ui.custom_ui_endpoints` (`CustomUIAllURIs`), plus SAML ACS / SLO URLs. Use the Custom UI URIs for the Custom UI;
+  they're also what makes Authgear send users there. The login link API and the websocket use the same CORS policy.
 - **OTP delivery status.** `verify_oob_otp_data` has `delivery_status` (`sending` / `sent` / `failed`) and
   `delivery_error` (`data_verify_oob_otp.go`). Show "Sending…", and show a clear error with resend on `failed`,
   instead of letting the user wait for a code that won't arrive. Re-read the state (`/states`) to refresh it.

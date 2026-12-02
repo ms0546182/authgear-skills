@@ -49,8 +49,10 @@ before the parent's next sibling step. `target_step` refers to another step by i
 Warnings: …
 ```
 
-Choosing entry routes: Authgear sends every user to the **one** Custom UI URI, and passes no
-"page" hint. Make that URI the login route. Link to the other entry routes, keeping the query string.
+Choosing entry routes: Authgear sends every user to the **one** Custom UI sign-in page (the client's Custom UI URI, or
+the project's `ui.custom_ui_endpoints.authentication`), and passes no "page" hint. Make that URI the login route. Link
+to the other entry routes, keeping the query string. The pages that links open (`/reset-password`, `/login-link`) are
+separate keys of `ui.custom_ui_endpoints`, not entry routes.
 `reauth` is needed only if the user's app reauthenticates (SKILL.md → Reauthentication). It uses the same
 Custom UI URI and is chosen by `id_token_hint`. `promote` is needed only if the user asks for it.
 
@@ -108,12 +110,16 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
       - Verification (`verify`) is always a code.
       - Email OTP is a magic link only when `authenticator.oob_otp.email.email_otp_mode` is `login_link`. That applies to
         every email OOB authenticator: `authenticate` with `primary_`/`secondary_oob_otp_email`, **and** `create_authenticator`
-        with `primary_`/`secondary_oob_otp_email`, in signup and in login 2FA enrollment. It needs a waiting screen,
-        because only Authgear's page can approve the link.
+        with `primary_`/`secondary_oob_otp_email`, in signup and in login 2FA enrollment. It needs a waiting screen.
+        The link is approved on Authgear's page, unless the project's `ui.custom_ui_endpoints.login_link` points at a
+        Custom UI approval page. Ask whether they want one (`/login-link`).
       - Account recovery uses `select_destination.allowed_channels`. **When that's omitted, all channels are offered, and the
-        first is email + link** (`GetAllAccountRecoveryChannel` in `pkg/lib/config/authentication_flow.go`). A recovery link can
-        open the Custom UI if the user customizes the email template; ask whether they want that. Otherwise the reset finishes
-        on Authgear's page. `allowed_channels` with `otp_form: code` keeps everything on the Custom UI.
+        first is email + link** (`GetAllAccountRecoveryChannel` in `pkg/lib/config/authentication_flow.go`). A recovery link
+        opens the Custom UI when the project's `ui.custom_ui_endpoints.account_recovery` points at it; ask whether they want
+        that (`/reset-password`). Otherwise the reset finishes on Authgear's page. `allowed_channels` with `otp_form: code`
+        keeps everything on the Custom UI.
+      - Both link pages are **project-wide**: once set, links for every client, including clients on Authgear's own UI,
+        open the Custom UI. Say so when asking. If the config already sets either key to another URL, ask before replacing it.
       - Always build the screen for whatever `otp_form` comes back at runtime.
 - [ ] 2FA grace period (project-wide `authentication.secondary_authentication_grace_period`, or per user): a non-optional login
       `authenticate` step with no enrolled method switches to `create_authenticator` (TOTP setup, OOB target, recovery codes).

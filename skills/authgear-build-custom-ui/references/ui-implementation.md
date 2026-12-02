@@ -8,9 +8,9 @@ listed in `authflow-api.md`.
 - The Custom UI is static files. The only exception is an Apple POST callback route, if the user chose to add one. Every API call is
   `fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body })`.
 - **CORS.** Authgear allows a cross-origin call only from known origins. For a Custom UI, that's the origin of the
-  client's `x_custom_ui_uri` (the full list is in the `authflow-api.md` errata). If the origin isn't allowed,
-  *every* call fails with a bare `TypeError: Failed to fetch`. Catch network errors
-  and show a developer hint: "Is this origin registered as the client's Custom UI URI?"
+  client's `x_custom_ui_uri` or of a page in `ui.custom_ui_endpoints` (the full list is in the `authflow-api.md` errata).
+  If the origin isn't allowed, *every* call fails with a bare `TypeError: Failed to fetch`. Catch network errors
+  and show a developer hint: "Is this origin registered as a Custom UI URI?"
 - The Authgear endpoint is a public build-time setting, e.g. `VITE_AUTHGEAR_ENDPOINT`. It isn't
   a secret. Read it through one config module. Strip any trailing `/`.
 - **No secrets in the bundle.** Nothing in the browser needs a client secret or an Admin API key.
@@ -27,7 +27,7 @@ Treat the query as opaque and forward all of it.
 
 - Capture `urlQuery` **only on the entry routes** (login / signup / forgot-password, i.e. the routes Authgear redirects
   to or that link to each other). Never capture it on `/oauth-callback` (that query is the provider's, and would replace
-  `x_ref`) or `/reset-password` (that query holds a live recovery code).
+  `x_ref`), `/reset-password` or `/login-link` (those queries hold a live code).
 - On an entry route: if the current query has `x_ref` or `client_id`, it's a fresh authorization request, so save it
   (without `?`) as `urlQuery` and overwrite `sessionStorage`. Otherwise use the stored value. This way it survives the OAuth
   round trip and reloads, and a new sign-in attempt never reuses an old query.
@@ -36,8 +36,8 @@ Treat the query as opaque and forward all of it.
 - Links between entry pages (`/login` ↔ `/signup` ↔ `/forgot-password`) must keep the query.
 - If a sign-in page (login / signup / reauth) loads with **no** `x_ref`/`client_id` and nothing in storage, the flow
   can't finish. Show a "Start sign-in from your app" message instead of a form. In development,
-  also show how to build a test authorize URL. **Exceptions:** `/reset-password` (opened from an email; it never has
-  the query), and `/forgot-password` (recovery works without an OAuth session, and always ends on the Custom UI's own success screen).
+  also show how to build a test authorize URL. **Exceptions:** `/reset-password` and `/login-link` (opened from a
+  message; they never have the query), and `/forgot-password` (recovery works without an OAuth session, and always ends on the Custom UI's own success screen).
 - `ui_locales`: choose the UI language from it (§14). It's part of the stored `urlQuery`, so callback and resumed pages
   get it too.
 - `login_hint`: if present and it is a plain login ID, prefill the identifier field.
@@ -122,18 +122,29 @@ logic lives in one place.
 - Link form (`otp_form: "link"`, for any email OOB authenticator, primary or secondary, in `authenticate` or
   `create_authenticator` when `email_otp_mode: login_link`; never for `verify`, which always uses a code): show "Check your inbox". Open `data.websocket_url` and, on any message,
   `POST /states`. If `can_check` is now true, submit `{ check: true }`. Also poll every few seconds as a fallback,
-  and show an "I've clicked the link" button. Close the socket when the screen unmounts. The link itself is approved on
-  Authgear's page; there's no API to approve it from the Custom UI. (Auth UI's `authflow_websocket.ts` /
-  `authflow_polling.ts` show the same pattern.)
-- **Recovery link opening the Custom UI** (only if the user customizes the email template, after hearing the project-wide
-  effects listed in the `authflow-api.md` errata):
-  1. The user changes the forgot-password email/SMS link to e.g. `https://<ui>/reset-password?code={{ .Code }}`.
-     The user does this in the Portal (Branding → Email/SMS Templates → Reset Password by Link, for each language); tell
-     them exactly what to change.
-  2. `/reset-password` reads `code` and POSTs `{ "input": { "account_recovery_code": code } }` with **no `state_token`**.
-  3. Render `reset_password`, then show the success screen on `finished` (there's no OAuth session here, so no `finish_redirect_uri`).
-     The link may be opened in another browser or device, so this page must not depend on `sessionStorage`.
-  4. On the original tab, the `verify_account_recovery_code` link screen just says "check your inbox" (with resend).
+  and show an "I've clicked the link" button. Close the socket when the screen unmounts. (Auth UI's
+  `authflow_websocket.ts` / `authflow_polling.ts` show the same pattern.) The link opens the project's `login_link`
+  page if one is set (below), otherwise Authgear's page.
+
+**Pages that links open.** Emailed/SMS links go to the project's Custom UI pages in `ui.custom_ui_endpoints`
+(`authflow-api.md` errata). Build a page only if the user wants it (SKILL.md step 2), and only set the key once the page
+is deployed: the keys are **project-wide**, so links for every client, including clients that use Authgear's own UI, go
+there. Neither page can rely on `sessionStorage` or the authorization query: the link may open in another browser or
+device.
+
+- **Recovery link** (`account_recovery` page, e.g. `https://<ui>/reset-password`):
+  1. `/reset-password` reads `code` and POSTs `{ "input": { "account_recovery_code": code } }` with **no `state_token`**.
+  2. Render `reset_password`, then show the success screen on `finished` (there's no OAuth session here, so no
+     `finish_redirect_uri`). Admin-API-triggered resets land here too, so don't word it as if the user just tried to sign in.
+  3. On the original tab, the `verify_account_recovery_code` link screen just says "check your inbox" (with resend).
+- **Login link approval** (`login_link` page, e.g. `https://<ui>/login-link`; `docs/specs/login-link.md`):
+  1. On load, read `code` and POST `/api/v1/login_link/inspect` with `{ "code": code }` (same CORS and
+     `credentials: "include"` as the flow API). On `InvalidOTPCode`, say the link is invalid, used or expired, with no
+     approve button.
+  2. Show what's being approved and an **Approve** button. POST `/api/v1/login_link/approve` with `{ "code": code }`
+     **only on that click**, never on load: email security scanners open links automatically.
+  3. On success, say "You're signed in on your other device or tab; you can close this page." Approving twice succeeds.
+     The waiting link screen (above) then continues the flow on its own.
 
 ## 7. Passwords
 
@@ -148,7 +159,7 @@ logic lives in one place.
 ## 8. Passkeys (WebAuthn)
 
 - **Domain constraint.** Authgear sets the WebAuthn `rpId` to **its own hostname**. It accepts
-  ceremonies from Custom UI origins (any client's `x_custom_ui_uri` origin is an allowed RP origin),
+  ceremonies from Custom UI sign-in origins (any client's `x_custom_ui_uri`, and the project's `authentication` page),
   but the **browser** rejects an `rpId` that isn't the page's host or a parent domain of it. The UI therefore
   has to be on Authgear's host or a subdomain of it; a sibling subdomain isn't enough (`docs/specs/webauthn.md`).
   Inside a native app's WebView, the same rule applies, **plus** the app must be listed in `x_native_apps`
@@ -213,9 +224,9 @@ the YAML can produce need components. Show server field errors next to their fie
   `wss:`, which allows any host). If bot protection is used, its widget also needs its domains in `script-src` and
   `frame-src`, and possibly `connect-src`; take them from the provider's current CSP docs. Otherwise the widget breaks and
   every protected input fails. The deploy reference covers this.
-- `/reset-password?code=…` carries a live recovery code in the URL. After reading it, remove it from the address bar
-  with `history.replaceState`, and set `Referrer-Policy: no-referrer` (at least for that route) so the code doesn't leak to
-  third-party scripts or links.
+- `/reset-password?code=…` and `/login-link?code=…` carry a live code in the URL. After reading it, remove it from the
+  address bar with `history.replaceState`, and set `Referrer-Policy: no-referrer` (at least for those routes) so the code
+  doesn't leak to third-party scripts or links.
 - Don't store passwords, OTP codes or recovery codes anywhere. Keep only `state_token`, `urlQuery` and the
   OAuth state, in `sessionStorage`.
 
@@ -252,7 +263,7 @@ in the manifest so update runs keep it.
 - **Apply it:** set `<html lang>`, and `dir="rtl"` for right-to-left languages (`pkg/util/intl/rtl.go` lists them); use
   logical CSS properties (`margin-inline-start`, …) so RTL layouts work. Format numbers and times with `Intl`. Pass the
   language to the bot protection widget, if any (Turnstile / reCAPTCHA both take a language option).
-- `/reset-password` links have no `ui_locales`: fall back to `navigator.languages`.
+- `/reset-password` and `/login-link` have no `ui_locales`: fall back to `navigator.languages`.
 - A language switcher is optional; if you add one, keep `ui_locales` in the stored `urlQuery` in sync, so the flow's
   messages switch too.
 

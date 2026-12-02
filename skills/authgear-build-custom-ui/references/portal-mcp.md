@@ -2,7 +2,7 @@
 
 The Authgear Portal can run an MCP server that lets an agent read and replace a project's `authgear.yaml` on the user's
 behalf. If the user has it connected, use it instead of asking them to paste the config or change settings in the
-Portal by hand. If it isn't connected, offer once to connect it ([Connecting it](#connecting-it)); if the user declines,
+Portal by hand. If it isn't connected, recommend connecting it once, at the start ([Connecting it](#connecting-it)); if the user declines,
 follow the Portal instructions in SKILL.md.
 
 Spec (read it for the current tools, inputs and errors):
@@ -22,9 +22,12 @@ the server calls itself `authgear-portal`. Never write the server URL into the g
 
 ## Connecting it
 
-If the tools aren't there, offer it once, at step 1a before asking for the config. AskUserQuestion, e.g. "Connect the
-Authgear Portal MCP server (Recommended)": the agent reads your config and makes the needed changes itself, asking you
-before each change; or "Paste the config instead". On "Connect", tell the user:
+If the tools aren't there, offer it at step 1a before asking for the config, as the **recommended** option.
+AskUserQuestion: "Connect the Authgear Portal MCP server (Recommended)", described as: the agent reads your config and
+makes the needed changes itself, asking you before each change, so you don't copy or edit YAML by hand; or "Paste the
+config instead", described as: you copy the config from the Portal now, and later apply any YAML changes in the Portal
+yourself. Ask only this once, at the start: most agents can't add an MCP server in the middle of a session, so if the
+user picks "Paste", use the Portal path for the rest of the run without offering MCP again. On "Connect", tell the user:
 
 - **Server URL:** their Portal's address followed by `/api/mcp`. For Authgear Cloud the Portal is
   `https://portal.authgear.com`, so the URL is `https://portal.authgear.com/api/mcp`. Self-hosted: their own Portal's
@@ -86,6 +89,7 @@ Read it again whenever the user says they changed something in the Portal, rathe
 | Create a **test client** | Step 5 | Model it on what the Portal's Create Application screen writes for an SPA (`portal/src/graphql/portal/CreateOAuthClientScreen.tsx`): a random hex `client_id`, a `name` saying it's for local Custom UI testing, `x_application_type: spa`, `redirect_uris`, `grant_types`, `response_types`, plus `x_custom_ui_uri` = the local entry URL. |
 | Set a client's Custom UI URI (`x_custom_ui_uri`) | Step 5 (test client), step 7 (production clients) | Never point a production client at `localhost`. |
 | Create the app's client | Step 1d, no client exists | Only with the app type and redirect URIs from the user; otherwise send them to Portal → Applications. |
+| Set the project's Custom UI pages (`ui.custom_ui_endpoints`: `account_recovery`, `login_link`, and `authentication` only if the user wants every client on the Custom UI) | Step 7, after deploying | Project-wide: links for every client go there. Never set them to `localhost` unless the user confirms the project has no real users. If a key already has another value, ask before replacing it. |
 | Add native apps (`x_native_apps`) | Hand-off, passkeys in a native app's WebView | Needs the iOS/Android app details from the user. |
 
 Everything else stays in the Portal or with the user: OAuth providers and anything else that needs a secret,

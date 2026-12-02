@@ -17,7 +17,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
 
 ## Requirements
 
-1. **SPA fallback.** Unknown paths (`/login`, `/signup`, `/oauth-callback`, `/reset-password`, …) must serve `index.html`.
+1. **SPA fallback.** Unknown paths (`/login`, `/signup`, `/oauth-callback`, `/reset-password`, `/login-link`, …) must serve `index.html`.
    On Workers static assets, this is the single-page-application `not_found_handling` setting. Verify a direct hit
    on `/login?...` after deploying.
 2. **Build-time env.** `VITE_*` values are inlined at build time. Set `VITE_AUTHGEAR_ENDPOINT` (and the others)
@@ -32,7 +32,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
      `frame-ancestors 'none'`. If bot protection is used, add the provider's domains to `script-src` and `frame-src` (and
      `connect-src` if its docs say so), per Turnstile's / reCAPTCHA's current CSP guidance. Test the widget after deploying.
    - `Cache-Control: no-cache` for `index.html`. Hashed `/assets/*` can be cached long.
-   - `Referrer-Policy: no-referrer` (or at least `strict-origin`), so a recovery code in `/reset-password?code=…` can't leak.
+   - `Referrer-Policy: no-referrer` (or at least `strict-origin`), so a code in `/reset-password?code=…` or `/login-link?code=…` can't leak.
 7. **Domain choice.** Ask before deploying:
    - `*.workers.dev` is fine for a first test. It is **cross-site** with Authgear; see SKILL.md → Cross-site limitations,
      and warn the user if the YAML uses any of those features.
@@ -48,6 +48,8 @@ Follow what those pages say today: config file format, the SPA fallback setting,
 8. **After deploying:** update the client's Custom UI URI in the Authgear Portal to `https://<deployed host>/login`
    (or whichever route is the entry). Add `https://<deployed host>/oauth-callback` to each OAuth provider's console.
    If bot protection is used, add the deployed host to the Turnstile / reCAPTCHA key's allowed hostnames.
+   If the build has link pages, set the project's Custom UI pages (`ui.custom_ui_endpoints.account_recovery` →
+   `https://<deployed host>/reset-password`, `login_link` → `https://<deployed host>/login-link`); see SKILL.md step 7.
    Then smoke-test via the authorize URL.
 9. Record the deployed URL and the Worker/project name in `.authgear/manifest.json` (`deploy.url`, `deploy.name`),
    so update runs can redeploy without asking again.
