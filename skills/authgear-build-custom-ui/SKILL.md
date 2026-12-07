@@ -431,6 +431,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
     "entryFlows": {
       "login": { "type": "login", "name": "default", "route": "/login" },
       "signup": { "type": "signup_login", "name": "default", "route": "/signup" },
+      "reauth": { "type": "reauth", "name": "default", "route": "/login" },
       "forgotPassword": { "type": "account_recovery", "name": "default", "route": "/forgot-password" }
     },
     "linkPages": { "accountRecovery": "/reset-password", "loginLink": "/login-link" },
