@@ -34,7 +34,7 @@ before the parent's next sibling step. `target_step` refers to another step by i
    the YAML can cause (SKILL.md step 1a): a magic-link waiting screen if `email_otp_mode: login_link`, and 2FA
    enrollment screens if a 2FA grace period applies.
 4. **Run the review checklist** below.
-5. **Ask about Apple first** only when it needs a question (`SKILL.md` step 2: "Build only" or a static-only host), with AskUserQuestion in its own reply. Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
+5. **Ask about Apple first** only when it needs a question (`SKILL.md` step 2: "Build only" or a static-only host), with AskUserQuestion in its own reply. Then **present the screen plan** and get confirmation with AskUserQuestion. Example:
 
 ```
 /login  → login "default"
