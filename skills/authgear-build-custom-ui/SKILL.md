@@ -563,7 +563,7 @@ screen plan and the copy, not the code.
 |------|-----------|
 | `references/flow-config.md` | Step 2 and every update. Links to the config schema and specs, the analysis procedure, and the review checklist. |
 | `references/design-guidance.md` | Step 3. How to fill in, show and read back the layout picker. |
-| `assets/layouts/layout-picker.html` | Step 3. The layout picker page. |
+| `assets/layouts/layout-picker.html`, `picker-server.mjs` | Step 3. The layout picker page, and the small server that shows it and saves the choice. |
 | `references/authflow-api.md` | Step 5. Source map (which upstream file answers which question) and verified errata. |
 | `references/ui-implementation.md` | Step 5. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection, visual baseline. |
 | `references/error-handling.md` | Step 5. Links to the error sources, mapping rules, and gotchas (InvariantViolated causes, lockout vs rate limit). |

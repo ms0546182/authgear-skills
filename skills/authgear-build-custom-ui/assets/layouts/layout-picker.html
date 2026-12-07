@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Pick a layout, then fine-tune</title>
+  <link rel="icon" href="data:," />
   <style>
     :root {
       --page: #f4f6f8;
@@ -14,6 +15,7 @@
       --accent-soft: #f3f1ff;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -45,6 +47,7 @@
       text-align: center;
     }
     .choice .shot {
+      display: block;
       height: 340px;
       border-radius: 18px;
       overflow: hidden;
@@ -55,8 +58,8 @@
     .choice .label { display: block; margin-top: 12px; font-size: 15px; font-weight: 700; }
     .tune { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
     .stage, .panel { background: white; border-radius: 22px; box-shadow: 0 10px 28px rgba(28, 39, 64, 0.08); }
-    .stage { height: 620px; padding: 18px; }
-    .stage .auth { height: 100%; }
+    .stage { height: min(680px, calc(100vh - 110px)); padding: 18px; }
+    .stage .auth { height: 100%; font-size: 15px; border-radius: 12px; }
     .panel { padding: 16px; }
     .auth {
       height: 100%;
@@ -65,6 +68,7 @@
       background: var(--canvas);
       position: relative;
       font-family: var(--font);
+      font-size: 10px;
     }
     .auth[data-layout="left"], .auth[data-layout="right"] { grid-template-columns: 1.05fr 0.95fr; background: white; }
     .auth[data-layout="right"] .art { order: 2; }
@@ -92,35 +96,37 @@
     .auth[data-layout="center"] .form {
       position: relative;
       z-index: 1;
-      width: min(230px, 62%);
+      width: min(23em, 62%);
       margin: auto;
-      border-radius: 18px;
+      border-radius: 1.8em;
       box-shadow: 0 16px 40px rgba(20, 34, 69, 0.12);
     }
-    .auth[data-density="loose"] .form { padding: 28px 22px; gap: 8px; }
-    .auth[data-density="standard"] .form { padding: 20px 18px; gap: 6px; }
-    .auth[data-density="compact"] .form { padding: 14px 12px; gap: 4px; }
+    .auth[data-density="loose"] .form { padding: 2.8em 2.2em; gap: 0.8em; }
+    .auth[data-density="standard"] .form { padding: 2em 1.8em; gap: 0.6em; }
+    .auth[data-density="compact"] .form { padding: 1.4em 1.2em; gap: 0.4em; }
+    .auth[data-layout="left"] .form, .auth[data-layout="right"] .form { padding-inline: max(1.8em, 12%); }
     .auth[data-scheme="dark"] .form { background: #171c27; color: #f5f7fb; }
-    .logo { height: 34px; display: flex; justify-content: center; align-items: center; }
-    .logo img { height: 34px; width: auto; object-fit: contain; }
+    .logo { height: 3.4em; display: flex; justify-content: center; align-items: center; }
+    .logo img { height: 3.4em; max-width: 100%; width: auto; object-fit: contain; }
+    .auth[data-scheme="dark"] .logo img.auto-light { filter: brightness(0) invert(1); }
     .mark {
-      width: 34px; height: 34px; border-radius: 10px;
+      width: 3.4em; height: 3.4em; border-radius: 1em;
       display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-weight: 750;
     }
-    .form h2 { margin: 2px 0 0; font-size: 16px; }
-    .sub, .fine, .or { margin: 0; color: #8b93a3; font-size: 10px; }
-    .socials { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .form h2 { margin: 0.2em 0 0; font-size: 1.6em; }
+    .sub, .fine, .or { margin: 0; color: #8b93a3; font-size: 1em; }
+    .socials { display: flex; flex-wrap: wrap; gap: 0.4em; justify-content: center; }
     .social, .field, .btn { border-radius: var(--radius); }
     .social, .field {
       border: 1px solid #e4e7ee;
       background: white;
       color: #526074;
-      font-size: 10px;
-      padding: 5px 7px;
+      font-size: 1em;
+      padding: 0.5em 0.7em;
     }
     .field { text-align: left; }
-    .field b { display: block; color: #667085; font-weight: 550; font-size: 9px; }
-    .btn { border: 0; background: var(--primary); color: var(--on-primary); font-weight: 700; padding: 7px 8px; font-size: 11px; }
+    .field b { display: block; color: #667085; font-weight: 550; font-size: 0.9em; }
+    .btn { border: 0; background: var(--primary); color: var(--on-primary); font-weight: 700; padding: 0.7em 0.8em; font-size: 1.1em; }
     .auth[data-scheme="dark"] .social,
     .auth[data-scheme="dark"] .field { background: #10141c; border-color: #31384a; color: #d5dbe8; }
     .group { margin-bottom: 14px; }
@@ -167,6 +173,7 @@
       name: "Bus coming soon",
       mark: "B",
       logoSrc: "",
+      logoDarkSrc: "", // a light version of the logo for dark mode; empty turns logoSrc white
       photoSrc: "",
       primary: "#163a86",
       onPrimary: "#ffffff",
@@ -209,6 +216,7 @@
       },
       reset: "Reset",
       done: "Done",
+      saved: "Saved. Go back to the chat and say you're done.",
       copied: "Copied. Paste it back into the chat."
     };
     const state = { layout: "", roundness: "medium", density: "standard", font: BRAND.fonts[0].name, colorScheme: "light" };
@@ -217,14 +225,17 @@
     // artSvg is filled from the user's logo. Leave it empty when there is no logo. Do not draw unrelated circles.
 
     function preview(layout) {
-      const logo = BRAND.logoSrc ? `<img src="${BRAND.logoSrc}" alt="${BRAND.name}" />` : `<span class="mark">${BRAND.mark}</span>`;
+      const dark = state.colorScheme === "dark";
+      const logoSrc = dark && BRAND.logoDarkSrc ? BRAND.logoDarkSrc : BRAND.logoSrc;
+      const autoLight = dark && !BRAND.logoDarkSrc ? ' class="auto-light"' : "";
+      const logo = logoSrc ? `<img src="${logoSrc}"${autoLight} alt="${BRAND.name}" />` : `<span class="mark">${BRAND.mark}</span>`;
       const socials = BRAND.socials.map((name) => `<span class="social">${name}</span>`).join("");
       const fields = BRAND.fields.map((field) => `<div class="field"><b>${field.label}</b>${field.placeholder}</div>`).join("");
       const chosen = BRAND.fonts.find((font) => font.name === state.font);
       const family = chosen && chosen.family ? chosen.family : `'${state.font}', sans-serif`;
       return `<div class="auth" data-layout="${layout}" data-density="${state.density}" data-scheme="${state.colorScheme}" data-photo="${BRAND.photoSrc ? "yes" : "no"}" style="--primary:${BRAND.primary};--on-primary:${BRAND.onPrimary};--canvas:${BRAND.canvas};--radius:${radii[state.roundness]};--font:${family};--photo:url('${BRAND.photoSrc || ""}')">
         <div class="art">${BRAND.artSvg || ""}</div>
-        <form class="form">
+        <div class="form">
           <div class="logo">${logo}</div>
           <h2>${BRAND.title}</h2>
           <p class="sub">${BRAND.subtitle}</p>
@@ -233,7 +244,7 @@
           ${fields}
           <div class="btn">${BRAND.submit}</div>
           <div class="fine">${BRAND.footer}</div>
-        </form>
+        </div>
       </div>`;
     }
 
@@ -284,14 +295,24 @@
       renderTune();
     };
     document.querySelector("#reset").onclick = () => { const layout = state.layout; Object.assign(state, defaults, { layout }); renderTune(); };
+    // Served by picker-server.mjs: POST the choice, and the agent reads it from result.json.
+    // Opened as a file: copy the JSON for the user to paste.
     async function finish() {
       const spec = JSON.stringify(state, null, 2);
-      try { await navigator.clipboard.writeText(spec); } catch (error) {}
+      let message = "";
+      if (location.protocol.startsWith("http")) {
+        try {
+          const res = await fetch("result", { method: "POST", headers: { "Content-Type": "application/json" }, body: spec });
+          if (res.ok) message = UI.saved;
+        } catch (error) {}
+      }
+      if (!message) {
+        try { await navigator.clipboard.writeText(spec); } catch (error) {}
+        message = UI.copied + "\n" + spec;
+      }
       const toast = document.querySelector("#toast");
       toast.style.display = "block";
-      toast.textContent = UI.copied + "\n" + spec;
-      clearTimeout(finish.timer);
-      finish.timer = setTimeout(() => { toast.style.display = "none"; }, 4000);
+      toast.textContent = message;
     }
     document.querySelectorAll("[data-ui]").forEach((el) => { el.textContent = UI[el.dataset.ui]; });
     document.querySelectorAll(".chip[data-value]").forEach((chip) => {
