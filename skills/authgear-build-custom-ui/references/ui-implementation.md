@@ -40,7 +40,10 @@ Treat the query as opaque and forward all of it.
   message; they never have the query), and `/forgot-password` (recovery works without an OAuth session, and always ends on the Custom UI's own success screen).
 - `ui_locales`: choose the UI language from it (§14). It's part of the stored `urlQuery`, so callback and resumed pages
   get it too.
-- `login_hint`: if present and it is a plain login ID, prefill the identifier field.
+- `login_hint`: Authgear accepts only its URL form, `https://authgear.com/login_hint?type=login_id&email=…` (or
+  `phone=` / `username=`), and rejects anything else (a bare email included) with `invalid_request` before the Custom UI
+  loads (`ParseLoginHint` in `pkg/lib/oauth/login_hint.go`). For `type=login_id`, prefill the identifier field from
+  `email`, `phone` or `username`; ignore other types.
 - `id_token_hint`: if present, create the `reauth` flow instead of `login`
   (SKILL.md → Reauthentication).
 - `x_color_scheme`: `light` or `dark` overrides the build's `colorScheme` (§15).
