@@ -137,7 +137,7 @@ TOTP setup → `input_setup_totp.go`, recovery codes → `input_confirm_recovery
 - **The built-in `tester` client isn't a usable test client.** It has no `x_custom_ui_uri`
   (`pkg/lib/tester/client.go`, `pkg/lib/oauthclient/resolver.go`), so it reaches the Custom UI only through the project's
   `authentication` page, and its redirect URI is Authgear's own `/tester` page. Test with an SPA or Native client that
-  has the Custom UI URI (SKILL.md step 5).
+  has the Custom UI URI (SKILL.md step 6).
 - **CORS allow-list** (`pkg/lib/infra/middleware/cors_matcher.go`): the request host, `http.allowed_origins`, the
   CORS env var, every OAuth client's `redirect_uris`, `x_custom_ui_uri` and `x_pre_authenticated_url_allowed_origins`, every
   URI in `ui.custom_ui_endpoints` (`CustomUIAllURIs`), plus SAML ACS / SLO URLs. Use the Custom UI URIs for the Custom UI;

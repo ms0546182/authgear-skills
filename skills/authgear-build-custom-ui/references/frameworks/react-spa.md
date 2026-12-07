@@ -24,21 +24,18 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
 ## Requirements the scaffold must meet
 
 - TypeScript in strict mode. A `type-check` script and a `build` script that fails on type errors.
-- A `test` script that runs the unit tests once (no watch mode), for the agent and for CI (SKILL.md step 4.8).
+- A `test` script that runs the unit tests once (no watch mode), for the agent and for CI (SKILL.md step 5.8).
 - Config through one module (e.g. `src/config.ts`) that reads `import.meta.env.VITE_AUTHGEAR_ENDPOINT`, plus
   `VITE_BOT_PROTECTION_SITE_KEY` if they're needed. Commit a `.env.example`. Keep `.env.local` gitignored.
 - A fixed dev port in the Vite config, so the localhost Custom UI URI registered in the Portal stays stable.
 - Client-side routes for each entry flow in the screen plan, plus `/oauth-callback` when OAuth is reachable,
   plus `/reset-password` when recovery links open the Custom UI, plus `/login-link` when login links are approved in
   the Custom UI, plus a catch-all route (not-found / "start from your app" page).
-- **Dev-only `/__preview` screen gallery (`import.meta.env.DEV` only).** Because opening `/login` directly without an
-  Authgear OAuth query shows the "start from your app" guard, register a `/__preview` route **strictly inside an
-  `import.meta.env.DEV` conditional with lazy `import()`** so `npm run build` dead-code-eliminates both the gallery and
-  `src/authflow/__fixtures__/` from the production bundle. `/__preview` renders the real `AuthShell`, `theme.css`, and
-  screen components fed by `src/authflow/__fixtures__/`, with a compact top bar to switch across every reachable step in
-  the plan (sign-in, password, OTP, error states, recovery success), toggle light/dark preview, and switch supported
-  locales. This lets non-designer developers and PMs inspect and tweak every screen visually before configuring a Portal
-  test client.
+- **A dev-only `/__preview` screen gallery.** Opening `/login` without an Authgear authorization query only shows the
+  "start from your app" page, so the gallery is how anyone sees the screens locally. Register the route only inside
+  `if (import.meta.env.DEV)`, with a lazy `import()`, so the production build drops the gallery and
+  `src/authflow/__fixtures__/`. It renders every screen in the plan, including error states, in the real `AuthShell` and
+  `theme.css`, fed by the fixtures, with switches for the step, light or dark, and the supported languages.
 - SPA fallback at the host. Every route must serve `index.html`. Vite dev/preview already does this. For production, see the deploy reference.
 
 ## Suggested structure (adapt to the plan)
@@ -47,7 +44,7 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
 src/
   config.ts                  # env access
   i18n/                      # setup + locale resolution from ui_locales; locales/<lang>.json (ui-implementation.md §14)
-  theme.css                  # 1:1 design tokens from design-guidance.md §4, light + dark (ui-implementation.md §15)
+  theme.css                  # design tokens from manifest.design, light + dark (ui-implementation.md §15)
   authflow/
     client.ts                # create / input / batchInput / getState, login link inspect / approve, AuthFlowError
     types.ts                 # only the response/input types this UI uses
@@ -58,9 +55,9 @@ src/
   pages/                     # route entries: LoginPage, SignupPage, ForgotPasswordPage, OAuthCallbackPage, ResetPasswordPage, LoginLinkPage, NotFound
   dev/
     PreviewGalleryPage.tsx   # lazy-loaded ONLY under if (import.meta.env.DEV) at /__preview
-  components/                # AuthShell (card/split/minimal), Field, SubmitButton, ErrorAlert, ResendButton… (wrapping the component library, if any)
+  components/                # AuthShell (center / left / right layout), Field, SubmitButton, ErrorAlert, ResendButton… (wrapping the component library, if any)
   main.tsx, App.tsx
-.authgear/                   # manifest.json (incl. design), authflow.yaml, flow-map.md (see SKILL.md step 6)
+.authgear/                   # manifest.json (incl. design), authflow.yaml, flow-map.md (see SKILL.md step 7)
 ```
 
 ## React-specific gotchas

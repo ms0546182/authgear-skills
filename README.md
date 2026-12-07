@@ -40,6 +40,6 @@ skills/
     references/
   authgear-build-custom-ui/  # Custom UI (Authentication Flow API) skill
     SKILL.md
-    assets/               # interactive visual design picker (design-studio.html)
+    assets/               # layout picker page (layouts/layout-picker.html)
     references/           # links to upstream specs/source + errata, design guidance, frameworks/, deploy/
 ```
