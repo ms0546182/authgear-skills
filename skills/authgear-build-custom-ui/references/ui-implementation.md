@@ -118,7 +118,9 @@ logic lives in one place.
   data has no `delivery_status`, `websocket_url` or `can_check`, so a link-form recovery screen has no `{ check }`. It only
   says "check your inbox" (with resend).
 - **Delivery status** (`verify_oob_otp_data` only). Show `data.delivery_status` (`sending` / `sent` / `failed`); on `failed`, show the error and the
-  resend button (see `authflow-api.md` errata).
+  resend button (see `authflow-api.md` errata). The first response usually says `sending`, and nothing pushes the change:
+  while it is `sending`, re-read the step with `POST /states` every couple of seconds (capped, e.g. 10 times), or
+  "Sending…" stays on screen.
 - **Resend cooldown.** Read `data.can_resend_at` and render "Resend in 23s". Enable the button when
   the time is reached. After a resend, take the new `can_resend_at` from the response. One shared
   `useCountdown(targetISO)`-style helper serves resend and lockout alike.
