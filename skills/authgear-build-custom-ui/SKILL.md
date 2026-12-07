@@ -359,8 +359,9 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 
 ### 6. Verify locally
 
-1. Type-check, run the unit tests, and build. Fix every error and failing test. Check that the production build doesn't include the `/__preview` gallery: grep the built JS for a string only the
-   gallery or its fixtures contain (e.g. a fixture's state token prefix, or a toolbar label).
+1. Type-check, run the unit tests, and build. Fix every error and failing test. Check that the production build
+   doesn't include the `/__preview` gallery: grep the built JS for a string only the gallery or its fixtures contain
+   (e.g. a fixture's state token prefix, or a toolbar label).
 2. Start the dev server and share the `/__preview` URL, so the user can check every screen before any Portal setup.
 3. **Test against Authgear.** This needs a **test client**: a Single Page Application client named for local Custom UI
    testing, with its own Custom UI URI set to the local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI
@@ -376,6 +377,14 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    → Custom UI URI) and ask for its client ID. If saving the Custom UI URI fails with "custom ui is disallowed", Custom
    UI isn't on their plan (`oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): they contact
    Authgear support.
+
+   If a reachable flow sends email or SMS codes and `test_mode` isn't already on, add a second question to the same
+   call: turn on **OTP test mode** while testing (docs: `faq-for-authentication/otp-test-mode`), or send real codes that
+   the user reads to you. Test mode takes a `fixed_code` for matching targets under `test_mode.oob_otp`, and
+   `suppressed` rules under `test_mode.email` / `sms` / `whatsapp`. Recommend rules scoped to test targets (e.g.
+   `^[^@]+@example\.com$` and a test number range) and say which targets match: any other address still gets a real
+   message, and the fixed code is rejected for it. If the user asks for every target, explain that anyone can then use
+   the fixed code on the project until it's turned off. Suppressing email also stops reset-link emails.
 
    Test authorize URL:
    `{endpoint}/oauth2/authorize?client_id={client_id}&redirect_uri={a registered redirect URI}&response_type=code&scope=openid+offline_access&code_challenge={challenge}&code_challenge_method=S256`.
@@ -412,6 +421,11 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 
    Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
    checklist covering the same points.
+
+   When testing ends, close the browser, stop the dev server, and delete the browser tool's output from the project
+   (e.g. a `.playwright-mcp/` folder of screenshots and logs; some tools only write inside the project). Then tell the
+   user what is still in their project (test mode, the test client, test users) and ask whether to remove it. Keep the
+   test client if step 8 or a later test still needs it.
 
 ### 7. Record what was built (required)
 
