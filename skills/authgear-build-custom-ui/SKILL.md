@@ -488,7 +488,10 @@ the project's Custom UI pages (below) once they've deployed.
 
 Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
 step 1b). Before publishing, ask **one** AskUserQuestion call with these questions together, so the user answers once:
-- **Deploy:** publish now? It creates public infrastructure on their account.
+- **Deploy:** publish now? It creates public infrastructure on their account. If the Authgear endpoint is local or
+  private (e.g. `http://*.localhost`, a LAN address), say in the question that the deployed UI will only work from this
+  machine while that server runs (the endpoint is built into the bundle, and browsers may block or prompt for a public
+  site calling a local address). Offer to set up the deploy config without publishing.
 - **Domain:** the deploy reference's domain choice (e.g. `*.workers.dev` for now, or a custom domain).
 - **Custom UI pages:** point the project's sign-in page, and the link pages if built, at the deployed URLs? Say what it
   means: sign-in for **every** client (including the Portal's `tester` and dynamically registered clients), and reset /
