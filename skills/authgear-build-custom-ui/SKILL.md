@@ -381,7 +381,7 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      project-wide. Don't set them to `localhost` unless the user confirms the project has no real users, and restore them afterwards.
    - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
      `reason` when there is one).
-   - Screenshots of the main screens at mobile and desktop width, in light and dark mode, and in a second language if
+   - Screenshots of the main screens at mobile and desktop width, in each colour scheme the UI can show, and in a second language if
      there is one. Review them against the design baseline (`ui-implementation.md` §15) and fix what looks off.
 
    Credentials and secrets: ask the user for a **test** account (or a test email/phone for signup); never use their real
@@ -411,7 +411,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
       "roundness": "medium",
       "density": "standard",
       "font": "System",
-      "colorScheme": "light"
+      "colorScheme": "auto"
     },
     "deployTarget": "cloudflare",
     "authgearEndpoint": "https://myproject.authgear.cloud",

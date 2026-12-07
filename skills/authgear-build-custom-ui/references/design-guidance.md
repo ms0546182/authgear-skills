@@ -57,7 +57,7 @@ background:
 
 The picker is the question: don't also ask the layout or the adjustments with AskUserQuestion. It opens on three
 previews (Center, Left, Right) with nothing selected; don't choose for the user. Clicking one shows it large with the
-adjustments: roundness, density, font, and light or dark. Tell the user to press **Use this** and then come back and
+adjustments: roundness, density, font, and appearance (auto, light or dark). Tell the user to press **Use this** and then come back and
 say they're done.
 
 ## 3. Read the result
@@ -70,11 +70,11 @@ When the user says they're done, read `result.json` (served) or take the JSON th
   "roundness": "medium",
   "density": "standard",
   "font": "Inter",
-  "colorScheme": "light"
+  "colorScheme": "auto"
 }
 ```
 
 `layout` is `center`, `left` or `right`. `roundness` is `small`, `medium` or `large`. `density` is `loose`, `standard`
-or `compact`. `font` is the font name they clicked. `colorScheme` is `light` or `dark`. If `result.json` is missing,
+or `compact`. `font` is the font name they clicked. `colorScheme` is `auto` (follow the device), `light` or `dark`. If `result.json` is missing,
 they didn't press the button: ask them to. Record the result in `manifest.design`, then stop the server (kill the
 process you started). Apply later visual requests ("make the logo smaller") when they ask.

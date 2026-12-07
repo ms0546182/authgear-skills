@@ -43,7 +43,7 @@ Treat the query as opaque and forward all of it.
 - `login_hint`: if present and it is a plain login ID, prefill the identifier field.
 - `id_token_hint`: if present, create the `reauth` flow instead of `login`
   (SKILL.md → Reauthentication).
-- `x_color_scheme`: honour `light`/`dark` if the UI supports themes.
+- `x_color_scheme`: `light` or `dark` overrides the build's `colorScheme` (§15).
 
 ## 3. Flow state and navigation
 
@@ -279,8 +279,9 @@ finished, like a modern product's sign-in page, not a bare form.
   - `roundness` → control radius: `small` 4px, `medium` 8px, `large` 999px.
   - `density` → form padding and gaps: `loose`, `standard` or `compact`.
   - `font` → `System` is the system font stack; otherwise load that family, with the system stack as fallback.
-- **Light and dark mode:** `colorScheme` is the default; still support the other via `prefers-color-scheme` (and honour
-  `x_color_scheme` from §2 when present). Check text contrast (WCAG AA) in both.
+- **Light and dark mode:** `colorScheme` `auto` follows the device (`prefers-color-scheme`); `light` or `dark` always
+  uses that one. In every case, `x_color_scheme` from §2 overrides it when present. Check text contrast (WCAG AA) in
+  each scheme the UI can show.
 - **Layout (`AuthShell`):** `center`: a centred card (max width ~400px) over the brand background or picture. `left`:
   picture on the left, form on the right. `right`: form on the left, picture on the right. On mobile, stack the picture
   above a full-width form with comfortable padding. Use a consistent spacing scale, a clear heading and one-line
@@ -299,4 +300,4 @@ finished, like a modern product's sign-in page, not a bare form.
   smooth (not flashy) transitions, and no layout jump when errors appear.
 
 Check it in the `/__preview` gallery and the browser test (SKILL.md step 6): screenshots of the main screens at mobile
-and desktop width, in light and dark mode, and fix what looks off before finishing.
+and desktop width, in each colour scheme the UI can show, and fix what looks off before finishing.

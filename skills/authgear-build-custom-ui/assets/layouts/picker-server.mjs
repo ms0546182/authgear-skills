@@ -36,7 +36,7 @@ const hidden = new Set([resultFile, infoFile]);
 const types = { ".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
   ".webp": "image/webp", ".svg": "image/svg+xml", ".gif": "image/gif", ".css": "text/css", ".js": "text/javascript" };
 const allowed = { layout: ["center", "left", "right"], roundness: ["small", "medium", "large"],
-  density: ["loose", "standard", "compact"], colorScheme: ["light", "dark"] };
+  density: ["loose", "standard", "compact"], colorScheme: ["auto", "light", "dark"] };
 
 const same = (a, b) => typeof a === "string" && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const cookieKey = (req) => (req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith("picker-key="))?.slice(11);
