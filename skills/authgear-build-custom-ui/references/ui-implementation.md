@@ -271,7 +271,7 @@ in the manifest so update runs keep it.
 
 Apply `manifest.design` from the layout picker, and keep the rest of the UI on this baseline:
 
-- **Theme tokens in one place** (`src/theme.css`, or the chosen styling library). Restyling later should mostly mean editing this file. Map `roundness` to the control radius: `small` 4px, `medium` 10px, `large` 999px. Map `density` to the form padding: loose, standard, or compact. If `font` is `系統字體`, use the system font stack. If the user named a font, use that family. Otherwise load the picked family and keep the system font behind it.
+- **Theme tokens in one place** (`src/theme.css`, or the chosen styling library). Restyling later should mostly mean editing this file. Map `roundness` to the control radius: `small` 4px, `medium` 10px, `large` 999px. Map `density` to the form padding: loose, standard, or compact. If `font` is `System`, use the system font stack. If the user named a font, use that family. Otherwise load the picked family and keep the system font behind it.
 - **Light and dark mode:** use `colorScheme` as the default, and still support the other scheme via `prefers-color-scheme` (and honour `x_color_scheme` from §2 when present). Keep body text and buttons readable in both.
 - **Layout (`AuthShell`):** `"center"`: form in the middle. `"left"`: picture on the left, form on the right. `"right"`: form on the left, picture on the right. On a narrow screen, stack the picture above the form. Keep a clear heading per screen and a full-width primary submit button.
 - **Typography:** the `font` chosen in the layout picker, with a clear size hierarchy and readable line height.

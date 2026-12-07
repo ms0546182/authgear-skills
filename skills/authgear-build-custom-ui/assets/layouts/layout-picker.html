@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>選版面，再微調</title>
+  <title>Pick a layout, then fine-tune</title>
   <style>
     :root {
       --page: #f4f6f8;
@@ -142,22 +142,22 @@
 <body>
   <header class="top">
     <div class="top-left">
-      <span class="pill" id="step-label">步驟 1　選一個版面</span>
-      <button class="ghost" id="back" hidden>← 換一個方向</button>
+      <span class="pill" id="step-label"></span>
+      <button class="ghost" id="back" hidden></button>
     </div>
-    <h1 id="heading">先點一個接近的版面</h1>
-    <div class="top-right"><button class="primary" id="use" hidden>✓ 就用這個</button></div>
+    <h1 id="heading"></h1>
+    <div class="top-right"><button class="primary" id="use" hidden></button></div>
   </header>
   <main class="wrap">
     <section class="pick" id="pick"></section>
     <section class="tune" id="tune" hidden>
       <div class="stage" id="stage"></div>
       <aside class="panel">
-        <div class="group"><p>圓角</p><div class="chips" data-key="roundness"><button class="chip" data-value="small">小</button><button class="chip" data-value="medium">中</button><button class="chip" data-value="large">大</button></div></div>
-        <div class="group"><p>疏密</p><div class="chips" data-key="density"><button class="chip" data-value="loose">寬鬆</button><button class="chip" data-value="standard">標準</button><button class="chip" data-value="compact">緊湊</button></div></div>
-        <div class="group"><p>字體</p><div class="chips" id="font-chips" data-key="font"></div></div>
-        <div class="group"><p>明暗</p><div class="chips" data-key="colorScheme"><button class="chip" data-value="light">淺色</button><button class="chip" data-value="dark">深色</button></div></div>
-        <div class="actions"><button class="quiet" id="reset">重設</button><button class="primary" id="done">完成微調</button></div>
+        <div class="group"><p data-ui="roundness"></p><div class="chips" data-key="roundness"><button class="chip" data-value="small"></button><button class="chip" data-value="medium"></button><button class="chip" data-value="large"></button></div></div>
+        <div class="group"><p data-ui="density"></p><div class="chips" data-key="density"><button class="chip" data-value="loose"></button><button class="chip" data-value="standard"></button><button class="chip" data-value="compact"></button></div></div>
+        <div class="group"><p data-ui="font"></p><div class="chips" id="font-chips" data-key="font"></div></div>
+        <div class="group"><p data-ui="colorScheme"></p><div class="chips" data-key="colorScheme"><button class="chip" data-value="light"></button><button class="chip" data-value="dark"></button></div></div>
+        <div class="actions"><button class="quiet" id="reset"></button><button class="primary" id="done"></button></div>
       </aside>
     </section>
   </main>
@@ -171,22 +171,45 @@
       primary: "#163a86",
       onPrimary: "#ffffff",
       canvas: "#e7f0fb",
-      title: "登入或註冊",
-      subtitle: "使用你的帳號繼續",
+      title: "Sign in or sign up",
+      subtitle: "Continue with your account",
       socials: ["Google", "Facebook", "GitHub"],
       fields: [
         { label: "Email", placeholder: "you@example.com" },
-        { label: "密碼", placeholder: "至少 8 個字元" }
+        { label: "Password", placeholder: "At least 8 characters" }
       ],
-      submit: "繼續",
-      footer: "忘記密碼？",
+      submit: "Continue",
+      footer: "Forgot password?",
+      or: "or",
       artSvg: "",
       fonts: [
-        { name: "系統字體", family: "system-ui, sans-serif" },
-        { name: "Noto Sans TC" },
-        { name: "Noto Serif TC" },
-        { name: "Zen Maru Gothic" }
+        { name: "System", family: "system-ui, sans-serif" },
+        { name: "Inter" },
+        { name: "Source Serif 4" },
+        { name: "Nunito" }
       ]
+    };
+    // The picker's own labels. Translate them into the user's language; keep the keys and data-value codes in English.
+    const UI = {
+      pickStep: "Step 1  Pick a layout",
+      pickHeading: "Click the layout closest to what you want",
+      tuneStep: "Step 2  Fine-tune it",
+      tuneHeading: "Your layout",
+      back: "← Pick another layout",
+      use: "✓ Use this",
+      layouts: { center: "Center", left: "Left", right: "Right" },
+      roundness: "Roundness",
+      density: "Density",
+      font: "Font",
+      colorScheme: "Light or dark",
+      values: {
+        small: "Small", medium: "Medium", large: "Large",
+        loose: "Loose", standard: "Standard", compact: "Compact",
+        light: "Light", dark: "Dark"
+      },
+      reset: "Reset",
+      done: "Done",
+      copied: "Copied. Paste it back into the chat."
     };
     const state = { layout: "", roundness: "medium", density: "standard", font: BRAND.fonts[0].name, colorScheme: "light" };
     const defaults = { ...state };
@@ -206,7 +229,7 @@
           <h2>${BRAND.title}</h2>
           <p class="sub">${BRAND.subtitle}</p>
           <div class="socials">${socials}</div>
-          <div class="or">或</div>
+          <div class="or">${BRAND.or}</div>
           ${fields}
           <div class="btn">${BRAND.submit}</div>
           <div class="fine">${BRAND.footer}</div>
@@ -228,9 +251,8 @@
 
     const pick = document.querySelector("#pick");
     const labels = ["center", "left", "right"];
-    const names = { center: "置中", left: "置左", right: "置右" };
     function renderPick() {
-      pick.innerHTML = labels.map((layout) => `<button class="choice" data-layout="${layout}"><span class="shot">${preview(layout)}</span><span class="label">${names[layout]}</span></button>`).join("");
+      pick.innerHTML = labels.map((layout) => `<button class="choice" data-layout="${layout}"><span class="shot">${preview(layout)}</span><span class="label">${UI.layouts[layout]}</span></button>`).join("");
     }
     function renderTune() {
       document.querySelector("#stage").innerHTML = preview(state.layout);
@@ -244,8 +266,8 @@
       document.querySelector("#tune").hidden = !tuning;
       document.querySelector("#back").hidden = !tuning;
       document.querySelector("#use").hidden = !tuning;
-      document.querySelector("#step-label").textContent = tuning ? "步驟 2　選定後微調" : "步驟 1　選一個版面";
-      document.querySelector("#heading").textContent = tuning ? "方向：你選的版面" : "先點一個接近的版面";
+      document.querySelector("#step-label").textContent = tuning ? UI.tuneStep : UI.pickStep;
+      document.querySelector("#heading").textContent = tuning ? UI.tuneHeading : UI.pickHeading;
       if (tuning) renderTune(); else renderPick();
     }
     pick.addEventListener("click", (event) => {
@@ -267,10 +289,18 @@
       try { await navigator.clipboard.writeText(spec); } catch (error) {}
       const toast = document.querySelector("#toast");
       toast.style.display = "block";
-      toast.textContent = "已複製。貼回對話即可。\n" + spec;
+      toast.textContent = UI.copied + "\n" + spec;
       clearTimeout(finish.timer);
       finish.timer = setTimeout(() => { toast.style.display = "none"; }, 4000);
     }
+    document.querySelectorAll("[data-ui]").forEach((el) => { el.textContent = UI[el.dataset.ui]; });
+    document.querySelectorAll(".chip[data-value]").forEach((chip) => {
+      if (UI.values[chip.dataset.value]) chip.textContent = UI.values[chip.dataset.value];
+    });
+    document.querySelector("#back").textContent = UI.back;
+    document.querySelector("#use").textContent = UI.use;
+    document.querySelector("#reset").textContent = UI.reset;
+    document.querySelector("#done").textContent = UI.done;
     document.querySelector("#done").onclick = finish;
     document.querySelector("#use").onclick = finish;
     show("pick");

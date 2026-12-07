@@ -32,20 +32,23 @@ ui.custom_ui_endpoints (account_recovery, login_link) if set, otherwise Authgear
 
 If there is no `.authgear/manifest.json` with `"skill": "authgear-build-custom-ui"`:
 
-1. If the Authgear Portal MCP server is connected, skip this message and read the config through it (step 1a). Otherwise paste **USER-FACING COPY** below into the chat, plus one line recommending the Portal MCP server (step 1a) (Traditional Chinese when the user writes Chinese; otherwise the English block in `references/first-reply-canonical.md`). The Portal path is part of that message. Do not shorten it, and do not turn “where do I copy the yaml” into a question option.
+1. If the Authgear Portal MCP server is connected, skip this message and read the config through it (step 1a). Otherwise paste **USER-FACING COPY** below into the chat, plus one line recommending the Portal MCP server (step 1a). Translate it into the user's language when they don't write English. The Portal path is part of that message. Do not shorten it, and do not turn “where do I copy the yaml” into a question option.
 2. Do **not** search the workspace, parent folders, or sibling projects for `authgear.yaml`. The user pastes it in the chat. A file already on disk does not count.
 3. Do **not** open a question widget on this first reply. Steps 1a–1d stay exactly as in step 1 below. Question widgets there are only the original ones: flow names from the yaml, framework, deploy, styling, components, project location. The screen plan is confirmed with a question widget, as in the original skill. Apple and the default phone country code stay in a question widget, in their own reply before that list. Apple still accepts another approach typed by the user.
 4. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is the three unselected layouts. Adjustment appears only after the user clicks one. If there is no picture, extend the logo; do not draw unrelated circles. Do not open a separate file or browser, generate PNGs, or ask those visual choices with a question widget.
 5. Then continue from step 0 below.
 
-### USER-FACING COPY (zh — paste verbatim)
+### USER-FACING COPY
+
+Paste it as written, translated into the user's language when they don't write English. Keep `authgear.yaml`, the
+Portal menu path and the URL path unchanged.
 
 ```text
-我已經讀取你提供的 Authgear Custom UI skill。登入流程、框架、部署和專案名稱仍照原本的問題來問。
+I've loaded the Authgear Custom UI skill. Login flows, framework, deploy, and project name still use the original questions.
 
-請先貼上整份 authgear.yaml。Portal：打開專案，到 Advanced → Edit Config（/project/<project id>/edit-config），編輯器裡就是完整檔案。整份複製即可，不用在那一頁修改或儲存。Self-hosted 則提供部署裡的 authgear.yaml。
+Please paste the whole authgear.yaml. In the Portal, open the project, then Advanced → Edit Config (/project/<project id>/edit-config). That editor is the full file. Copy it as-is; you don't need to edit or save on that page. If you're self-hosted, share the authgear.yaml from the deployment.
 
-收到之後，我會照原本流程確認各入口用哪個 flow、框架、部署方式、樣式、元件庫和專案名稱，再跟你對畫面清單。這些都確認完，會在對話裡給你三個版面，置中、置左、置右都還沒選。你點一個之後，同一個畫面才出現圓角、疏密、字體和明暗。沒有另外的圖片時，我會用 Logo 延伸出簡單的背景，不會另外畫裝飾。調完把複製的結果貼回來就好。
+After that I'll follow the original steps: which flow each entry uses, framework, deploy target, styling, component library, and project name, then the screen plan. After that I'll show three layouts in the chat — form in the center, picture on the left, or picture on the right — with none selected. After you click one, that same view lets you adjust roundness, density, font, and light or dark. If you didn't give a picture, I'll extend the logo instead of adding unrelated decoration. Paste back the result it copies. Say so later if you want anything else changed.
 ```
 
 ## Principles
@@ -73,7 +76,7 @@ If there is no `.authgear/manifest.json` with `"skill": "authgear-build-custom-u
   an explicit language preference. Translate question text, option labels, explanations, warnings, and hand-off
   instructions into that language. Keep code, file paths, YAML keys, API names, and unavoidable technical terms
   unchanged; do not translate them in a way that makes them unusable.
-- **Layout, after the original steps.** The first message only points ahead. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is 置中 / 置左 / 置右 with nothing selected. Adjustment appears only after they click one. If there is no picture, extend the logo into the graphic; do not draw unrelated circles. Do not open a separate file or browser, ask those visual choices with a question widget, or generate PNGs. Further visual changes wait for the user to ask.
+- **Layout, after the original steps.** The first message only points ahead. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is Center / Left / Right with nothing selected. Adjustment appears only after they click one. If there is no picture, extend the logo into the graphic; do not draw unrelated circles. Do not open a separate file or browser, ask those visual choices with a question widget, or generate PNGs. Further visual changes wait for the user to ask.
 - **Don't use a canned template. Look up the current way to scaffold.** Before
   scaffolding or deploying, read the official docs on the web (Vite, React,
   Cloudflare, …) and use their current recommended commands and config.
@@ -340,10 +343,10 @@ Read `references/flow-config.md` and do the following:
    requirements, passkey and same-site caveats, OAuth callback needs, and
    `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 8).
 5. Ask the short choices **before** the screen plan, with AskUserQuestion, in their own reply. Do not write them as "(a) or (b)" or as a blank to fill in. Include only the questions that apply:
-   - **Apple**, when a reachable provider has `type: apple`: the widget options are "加一個接收 POST 的路由" (turns Apple's POST into a redirect to `/oauth-callback`) and "這個 Custom UI 先不要 Apple". Recommend the route when they want Apple on this UI. They can type another approach.
-   - **Default phone country code**, when a reachable screen asks for a phone number: options `+886`（台灣）, `+852`（香港）, `+1`（美國／加拿大）, `+86`（中國）. Mark `+886` Recommended when the user writes Traditional Chinese or Cantonese. They can type another code with Other.
+   - **Apple**, when a reachable provider has `type: apple`: the widget options are "Add a route that receives Apple's POST" (turns Apple's POST into a redirect to `/oauth-callback`) and "Leave Apple out of this Custom UI". Recommend the route when they want Apple on this UI. They can type another approach.
+   - **Default phone country code**, when a reachable screen asks for a phone number: offer up to four likely codes, e.g. `+1` (US / Canada), `+44` (UK), `+852` (Hong Kong), `+886` (Taiwan), picked from the project's `localization` and the user's language. Mark one Recommended only when the region is clear. They can type another code with Other.
 6. Present the screen plan to the user: the routes, the screens in each flow, and the
-   warnings. Use a compact table or tree. The Apple decision and the chosen country code are already settled, so write them into the rows (for example "不含 Apple", "預設 +886"). Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the visual add-on or writing application code.
+   warnings. Use a compact table or tree. The Apple decision and the chosen country code are already settled, so write them into the rows (for example "no Apple", "default +852"). Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the visual add-on or writing application code.
 
 ### 3. Pick a layout
 
@@ -477,7 +480,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
       "layout": "left",
       "roundness": "medium",
       "density": "standard",
-      "font": "系統字體",
+      "font": "System",
       "colorScheme": "light"
     },
     "deployTarget": "cloudflare",
@@ -629,7 +632,7 @@ screen plan and the copy, not the code.
 | `references/flow-config.md` | Step 2 and every update. Links to the config schema and specs, the analysis procedure, and the review checklist. |
 | `SKILL.md` | This file. Every new project starts with the USER-FACING COPY, then steps 0–9. |
 | `references/first-reply-canonical.md` | Self-check and forbidden summary patterns |
-| `references/design-guidance.md` | Step 3. Interactive HTML: pick 置中 / 置左 / 置右, then adjust that layout. |
+| `references/design-guidance.md` | Step 3. Interactive HTML: pick Center / Left / Right, then adjust that layout. |
 | `assets/layouts/layout-picker.html` | Step 3. Fill `BRAND` and show it in the chat, starting on the three layouts. |
 | `references/authflow-api.md` | Step 5. Source map (which upstream file answers which question) and verified errata. |
 | `references/ui-implementation.md` | Step 5. Rules for browser-side Custom UIs: url_query, CORS, state tokens, OAuth round trip, finish, OTP cooldown, passkeys, bot protection, visual baseline. |
