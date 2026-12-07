@@ -10,6 +10,13 @@ preview shows the same content; only the layout differs. They should look like f
 social buttons and fields on the form, and the user's picture behind the centred card or in the side panel. Don't put a
 long sentence in that panel.
 
+The form must show the first screen the UI will build, not a generic one:
+- `socials`: the OAuth providers in the config, in its order, each drawn as a full-width "Continue with …" button
+  (`continueWith`). Leave it empty when there are none; the "or" rule then goes too.
+- `loginIds`: the login IDs the identify step offers (email, phone, username), one entry each. Two or more show as tabs
+  with one field, as the built UI does; one shows its field alone. Give a phone entry `country` with the calling code of
+  the default country (e.g. `"+852"`). Don't add a password field: the identify step doesn't ask for one.
+
 - A logo and no colours: take the colours from the logo.
 - No picture: don't draw unrelated circles, blobs or patterns. Extend the logo instead, repeating or enlarging its own
   shapes in its colours (a bus mark can become a simple route), and put that drawing in `BRAND.artSvg`. No logo either:

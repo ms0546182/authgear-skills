@@ -114,8 +114,19 @@
       display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-weight: 750;
     }
     .form h2 { margin: 0.2em 0 0; font-size: 1.6em; }
-    .sub, .fine, .or { margin: 0; color: #8b93a3; font-size: 1em; }
-    .socials { display: flex; flex-wrap: wrap; gap: 0.4em; justify-content: center; }
+    .sub, .fine { margin: 0; color: #8b93a3; font-size: 1em; }
+    /* Mirrors the built identify screen: a full-width button per provider, an "or" rule, Email / Phone tabs, one field. */
+    .socials { display: grid; gap: 0.4em; }
+    .social { font-weight: 600; }
+    .or { display: flex; align-items: center; gap: 0.6em; color: #8b93a3; font-size: 0.9em; }
+    .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid #e4e7ee; }
+    .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.2em; padding: 0.2em; background: #eef1f6; border-radius: var(--radius); }
+    .tab { padding: 0.4em; border-radius: var(--radius); color: #667085; font-weight: 600; font-size: 0.95em; cursor: pointer; }
+    .tab.on { background: white; color: #1f2633; box-shadow: 0 1px 3px rgba(20, 34, 69, 0.12); }
+    .field-label { text-align: left; color: #667085; font-weight: 550; font-size: 0.9em; margin-bottom: -0.3em; }
+    .phone { display: flex; gap: 0.4em; }
+    .phone .field:first-child { flex: none; }
+    .phone .field:last-child { flex: 1; min-width: 0; }
     .social, .field, .btn { border-radius: var(--radius); }
     .social, .field {
       border: 1px solid #e4e7ee;
@@ -125,10 +136,12 @@
       padding: 0.5em 0.7em;
     }
     .field { text-align: left; }
-    .field b { display: block; color: #667085; font-weight: 550; font-size: 0.9em; }
     .btn { border: 0; background: var(--primary); color: var(--on-primary); font-weight: 700; padding: 0.7em 0.8em; font-size: 1.1em; }
     .auth[data-scheme="dark"] .social,
     .auth[data-scheme="dark"] .field { background: #10141c; border-color: #31384a; color: #d5dbe8; }
+    .auth[data-scheme="dark"] .or::before, .auth[data-scheme="dark"] .or::after { border-color: #31384a; }
+    .auth[data-scheme="dark"] .tabs { background: #10141c; }
+    .auth[data-scheme="dark"] .tab.on { background: #252c3b; color: #f5f7fb; }
     .group { margin-bottom: 14px; }
     .group p { margin: 0 0 8px; color: #667085; font-size: 13px; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -180,10 +193,14 @@
       canvas: "#e7f0fb",
       title: "Sign in or sign up",
       subtitle: "Continue with your account",
-      socials: ["Google", "Facebook", "GitHub"],
-      fields: [
-        { label: "Email", placeholder: "you@example.com" },
-        { label: "Password", placeholder: "At least 8 characters" }
+      // One full-width button per OAuth provider in the config, in its order; [] when there is none.
+      socials: ["Google"],
+      continueWith: "Continue with {provider}",
+      // One entry per login ID the identify step offers (email, phone, username), in that order. Two or more show as
+      // tabs, as the built UI does; one shows its field alone. A phone entry shows its default country before the number.
+      loginIds: [
+        { tab: "Email", label: "Email", placeholder: "you@example.com" },
+        { tab: "Phone", label: "Phone number", placeholder: "9123 4567", country: "+852" }
       ],
       submit: "Continue",
       footer: "Forgot password?",
@@ -221,6 +238,7 @@
     };
     const state = { layout: "", roundness: "medium", density: "standard", font: BRAND.fonts[0].name, colorScheme: "auto" };
     const defaults = { ...state };
+    let previewTab = 0; // which login ID tab the preview shows; not part of the design
     const radii = { small: "4px", medium: "8px", large: "999px" };
     const deviceDark = matchMedia("(prefers-color-scheme: dark)");
     // artSvg is filled from the user's logo. Leave it empty when there is no logo. Do not draw unrelated circles.
@@ -232,8 +250,16 @@
       const logoSrc = dark && BRAND.logoDarkSrc ? BRAND.logoDarkSrc : BRAND.logoSrc;
       const autoLight = dark && !BRAND.logoDarkSrc ? ' class="auto-light"' : "";
       const logo = logoSrc ? `<img src="${logoSrc}"${autoLight} alt="${BRAND.name}" />` : `<span class="mark">${BRAND.mark}</span>`;
-      const socials = BRAND.socials.map((name) => `<span class="social">${name}</span>`).join("");
-      const fields = BRAND.fields.map((field) => `<div class="field"><b>${field.label}</b>${field.placeholder}</div>`).join("");
+      const socials = BRAND.socials.map((name) => `<div class="social">${BRAND.continueWith.replace("{provider}", name)}</div>`).join("");
+      const ids = BRAND.loginIds;
+      const active = ids[Math.min(previewTab, ids.length - 1)];
+      const tabs = ids.length > 1
+        ? `<div class="tabs">${ids.map((id, i) => `<div class="tab${id === active ? " on" : ""}" data-tab="${i}">${id.tab}</div>`).join("")}</div>`
+        : "";
+      const input = active.country
+        ? `<div class="phone"><div class="field">${active.country} ▾</div><div class="field">${active.placeholder}</div></div>`
+        : `<div class="field">${active.placeholder}</div>`;
+      const fields = `${tabs}<div class="field-label">${active.label}</div>${input}`;
       const chosen = BRAND.fonts.find((font) => font.name === state.font);
       const family = chosen && chosen.family ? chosen.family : `'${state.font}', sans-serif`;
       return `<div class="auth" data-layout="${layout}" data-density="${state.density}" data-scheme="${scheme}" data-photo="${BRAND.photoSrc ? "yes" : "no"}" style="--primary:${BRAND.primary};--on-primary:${BRAND.onPrimary};--canvas:${BRAND.canvas};--radius:${radii[state.roundness]};--font:${family};--photo:url('${BRAND.photoSrc || ""}')">
@@ -242,8 +268,7 @@
           <div class="logo">${logo}</div>
           <h2>${BRAND.title}</h2>
           <p class="sub">${BRAND.subtitle}</p>
-          <div class="socials">${socials}</div>
-          <div class="or">${BRAND.or}</div>
+          ${socials ? `<div class="socials">${socials}</div><div class="or">${BRAND.or}</div>` : ""}
           ${fields}
           <div class="btn">${BRAND.submit}</div>
           <div class="fine">${BRAND.footer}</div>
@@ -291,6 +316,12 @@
       show("tune");
     });
     document.querySelector("#back").onclick = () => show("pick");
+    document.querySelector("#stage").addEventListener("click", (event) => {
+      const tab = event.target.closest(".tab");
+      if (!tab) return;
+      previewTab = Number(tab.dataset.tab);
+      renderTune();
+    });
     document.querySelector(".panel").onclick = (event) => {
       const chip = event.target.closest(".chip");
       if (!chip) return;
