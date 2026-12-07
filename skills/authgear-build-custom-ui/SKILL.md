@@ -34,7 +34,7 @@ If there is no `.authgear/manifest.json` with `"skill": "authgear-build-custom-u
 
 1. If the Authgear Portal MCP server is connected, skip this message and read the config through it (step 1a). Otherwise paste **USER-FACING COPY** below into the chat, plus one line recommending the Portal MCP server (step 1a). Translate it into the user's language when they don't write English. The Portal path is part of that message. Do not shorten it, and do not turn “where do I copy the yaml” into a question option.
 2. Do **not** search the workspace, parent folders, or sibling projects for `authgear.yaml`. The user pastes it in the chat. A file already on disk does not count.
-3. Do **not** open a question widget on this first reply. Steps 1a–1d stay exactly as in step 1 below. Question widgets there are only the original ones: flow names from the yaml, framework, deploy, styling, components, project location. The screen plan is confirmed with a question widget, as in the original skill. Apple and the default phone country code stay in a question widget, in their own reply before that list. Apple still accepts another approach typed by the user.
+3. Do **not** open a question widget on this first reply. Steps 1a–1d stay exactly as in step 1 below. Question widgets there are only the original ones: flow names from the yaml, framework, deploy, styling, components, project location. The screen plan is confirmed with a question widget, as in the original skill. The Apple question stays in a question widget, in its own reply before that list. Apple still accepts another approach typed by the user.
 4. After the screen plan, follow `references/design-guidance.md`: show `assets/layouts/layout-picker.html` in the chat. The first view is the three unselected layouts. Adjustment appears only after the user clicks one. If there is no picture, extend the logo; do not draw unrelated circles. Do not open a separate file or browser, generate PNGs, or ask those visual choices with a question widget.
 5. Then continue from step 0 below.
 
@@ -342,11 +342,9 @@ Read `references/flow-config.md` and do the following:
    `check_account_status` / `change_password` gates, `select_account`
    requirements, passkey and same-site caveats, OAuth callback needs, and
    `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 8).
-5. Ask the short choices **before** the screen plan, with AskUserQuestion, in their own reply. Do not write them as "(a) or (b)" or as a blank to fill in. Include only the questions that apply:
-   - **Apple**, when a reachable provider has `type: apple`: the widget options are "Add a route that receives Apple's POST" (turns Apple's POST into a redirect to `/oauth-callback`) and "Leave Apple out of this Custom UI". Recommend the route when they want Apple on this UI. They can type another approach.
-   - **Default phone country code**, when a reachable screen asks for a phone number: offer up to four likely codes, e.g. `+1` (US / Canada), `+44` (UK), `+852` (Hong Kong), `+886` (Taiwan), picked from the project's `localization` and the user's language. Mark one Recommended only when the region is clear. They can type another code with Other.
+5. Ask about **Apple** **before** the screen plan, with AskUserQuestion, in its own reply, when a reachable provider has `type: apple`: the widget options are "Add a route that receives Apple's POST" (turns Apple's POST into a redirect to `/oauth-callback`) and "Leave Apple out of this Custom UI". Recommend the route when they want Apple on this UI. They can type another approach. Do not write it as "(a) or (b)" in the screen-plan message.
 6. Present the screen plan to the user: the routes, the screens in each flow, and the
-   warnings. Use a compact table or tree. The Apple decision and the chosen country code are already settled, so write them into the rows (for example "no Apple", "default +852"). Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the visual add-on or writing application code.
+   warnings. Use a compact table or tree. The Apple decision is already settled, so write it into the rows (for example "no Apple"). Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the visual add-on or writing application code.
 
 ### 3. Pick a layout
 

@@ -34,7 +34,7 @@ before the parent's next sibling step. `target_step` refers to another step by i
    the YAML can cause (SKILL.md step 1a): a magic-link waiting screen if `email_otp_mode: login_link`, and 2FA
    enrollment screens if a 2FA grace period applies.
 4. **Run the review checklist** below.
-5. **Ask Apple and the default phone country code first**, when they apply, with AskUserQuestion in their own reply (`SKILL.md` step 2). Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
+5. **Ask about Apple first**, when it applies, with AskUserQuestion in its own reply (`SKILL.md` step 2). Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
 
 ```
 /login  → login "default"
@@ -129,5 +129,5 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
 - [ ] `bot_protection` on a branch only applies when the top-level `bot_protection` config is enabled. It needs the provider
       widget and the site key from `bot_protection.provider.site_key`; ask for it.
 - [ ] `fill_form` / identify `form`: build renderers only for the field types the YAML's pointers produce.
-- [ ] Phone identification needs an E.164 input. Ask for the default country calling code with AskUserQuestion in its own reply, before the screen plan (up to four likely codes from the project's `localization` and the user's language; Recommended only when the region is clear; see `SKILL.md` step 2). Do not ask for it as a blank in the screen-plan message.
+- [ ] Phone identification needs an E.164 input. Ask for the default country.
 - [ ] `optional` authenticate steps, and `change_password` / `terminate_other_sessions`, may not appear at runtime. That is expected.
