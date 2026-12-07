@@ -35,6 +35,9 @@ To find the source of any `reason`, search the repo for `WithReason("<Reason>")`
   (re-grep `NewInvariantViolated(` for new ones).
 - `InvalidOTPCode`: `info.cause.kind` is `CodeNotFound` (expired), `InvalidCode` or `UsedCode`.
   Too many wrong attempts returns `RateLimited` instead, and the screen's `failed_attempt_rate_limit_exceeded` becomes true. Prompt for a resend.
+- `InvalidVerificationCode` (403): a wrong code in a `verify` step (a new email or phone at signup), which doesn't use
+  `InvalidOTPCode`. `info.cause.kind` is `InvalidVerificationCode` or `CodeNotFound` (expired)
+  (`pkg/lib/feature/verification/errors.go`). Show the same messages as for `InvalidOTPCode`.
 - `PasswordPolicyViolated`: `info.causes[]` lists the failed rules. Each cause is
   `{ "Name": "PasswordTooShort", "Info": { … } }`, with capitalized keys because the Go struct's fields set no JSON names.
   Names: `PasswordTooShort`, `PasswordUppercaseRequired`, `PasswordLowercaseRequired`, `PasswordAlphabetRequired`,
