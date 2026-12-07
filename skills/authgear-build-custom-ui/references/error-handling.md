@@ -23,7 +23,9 @@ To find the source of any `reason`, search the repo for `WithReason("<Reason>")`
 
 - Branch on `error.reason`. Never branch on `message`, and never show `message` to users.
 - Use one typed error class with `reason`, `code`, `info`. Log the full error, including `tracking_id`, to the console,
-  so bug reports can be diagnosed.
+  so bug reports can be diagnosed. Use `console.warn` for errors the screen handles (a wrong code or password is normal
+  use), and keep `console.error` for real failures (network, unsupported step), so the browser test's "no console
+  errors" check means something.
 - Map each reason to friendly copy, and keep a generic fallback. Only map the reasons that the screens you built can trigger.
 - Errors leave the flow at the same state (the same `state_token` is still valid). Stay on the screen and show the error.
   The exceptions are `AuthenticationFlowNotFound` and `SelectAccountSessionChanged`. For these, recreate the flow from the entry route, keeping `urlQuery`.
