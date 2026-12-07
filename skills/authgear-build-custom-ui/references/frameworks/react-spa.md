@@ -36,6 +36,8 @@ Use the versions and commands those pages give **today**. Don't reuse versions f
   `if (import.meta.env.DEV)`, with a lazy `import()`, so the production build drops the gallery and
   `src/authflow/__fixtures__/`. It renders every screen in the plan, including error states, in the real `AuthShell` and
   `theme.css`, fed by the fixtures, with switches for the step, light or dark, and the supported languages.
+  Keep the gallery's own labels (its toolbar) inside the gallery file, not in the locale files: those ship in every
+  build, so the labels would leak into production.
 - SPA fallback at the host. Every route must serve `index.html`. Vite dev/preview already does this. For production, see the deploy reference.
 
 ## Suggested structure (adapt to the plan)

@@ -359,7 +359,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 
 ### 6. Verify locally
 
-1. Type-check, run the unit tests, and build. Fix every error and failing test. Check that the production build doesn't include the `/__preview` gallery.
+1. Type-check, run the unit tests, and build. Fix every error and failing test. Check that the production build doesn't include the `/__preview` gallery: grep the built JS for a string only the
+   gallery or its fixtures contain (e.g. a fixture's state token prefix, or a toolbar label).
 2. Start the dev server and share the `/__preview` URL, so the user can check every screen before any Portal setup.
 3. **Test against Authgear.** This needs a **test client**: a Single Page Application client named for local Custom UI
    testing, with its own Custom UI URI set to the local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI
