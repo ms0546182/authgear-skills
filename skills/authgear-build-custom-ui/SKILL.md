@@ -395,6 +395,11 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      `reason` when there is one).
    - Screenshots of the main screens at mobile and desktop width, in each colour scheme the UI can show, and in a second language if
      there is one. Review them against the design baseline (`ui-implementation.md` §15) and fix what looks off.
+   - **Every state of a screen, not only the first:** open each tab (e.g. Email and Phone), option list and dropdown,
+     fill each field, and screenshot those states too. A control that only appears after a click can be broken while
+     the first state looks fine.
+   - **Hover and cursor:** a screenshot doesn't show the cursor. Check in the page (e.g. `getComputedStyle(el).cursor`)
+     that every button, tab, option, checkbox and link shows `pointer`, and disabled controls don't.
 
    Credentials and secrets: ask the user for a **test** account (or a test email/phone for signup); never use their real
    account. Don't write credentials, OTP codes or the PKCE verifier into files or commits. When a step needs something only

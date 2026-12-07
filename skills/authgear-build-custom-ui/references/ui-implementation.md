@@ -295,7 +295,10 @@ finished, like a modern product's sign-in page, not a bare form.
 - **Controls:** plain `<form>`, `<input>` and `<button>` elements (no wrappers that break password manager autofill),
   with clear labels, a visible focus ring, and inline error text under the field. Buttons with primary / secondary /
   link styles, a disabled style, and a spinner while submitting (disable double submit). A password show/hide toggle.
-  A segmented or large single input for OTP codes. A resend button with its countdown.
+  A segmented or large single input for OTP codes. A resend button with its countdown. The pointer cursor on everything
+  clickable (buttons, tabs, options, checkboxes, labels); Tailwind v4's base styles reset buttons to the default cursor.
+  Controls placed side by side (e.g. a phone number's country picker and number field) size themselves: don't share
+  a full-width class between them.
 - **Lists of choices** (identification options, authenticators, recovery channels, OAuth providers) as clear,
   full-width option rows or buttons, with an "or" divider between password and social login. For provider logos, follow
   each provider's brand guidelines, or show text only.
