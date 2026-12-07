@@ -78,7 +78,8 @@ Show them the fix.
       afterwards, so they don't get access, but they get a confusing failure after "success", and side effects run first.
       With the gate, they get a clear error in the UI.
 - [ ] A `primary_password` branch without `change_password` targeting its authenticate step. Without it, forced change, expiry and policy resets are skipped.
-- [ ] No `terminate_other_sessions`, when the client limits concurrent sessions. Ask the user.
+- [ ] No `terminate_other_sessions`, while a client limits concurrent sessions (`x_max_concurrent_session` in
+      `oauth.clients`): that limit isn't enforced at login. Don't ask; list it as a warning in the screen plan.
 
 Compare against the built-in layout in `generate_config_login_flow.go`.
 
@@ -123,7 +124,7 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
 - [ ] `fill_in_user_profile` (older signup step): input `{ "attributes": [{ "pointer", "value" }] }`
       (`input_fill_in_user_profile.go`; the spec doesn't document it). Prefer `fill_form` in new configs.
 - [ ] `bot_protection` on a branch only applies when the top-level `bot_protection` config is enabled. It needs the provider
-      widget and the site key from `bot_protection.provider.site_key`; ask for it.
+      widget and the site key, read from `bot_protection.provider.site_key` (it isn't secret; don't ask for it).
 - [ ] `fill_form` / identify `form`: build renderers only for the field types the YAML's pointers produce.
 - [ ] Phone identification needs an E.164 input. Ask for the default country.
 - [ ] `optional` authenticate steps, and `change_password` / `terminate_other_sessions`, may not appear at runtime. That is expected.
