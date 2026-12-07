@@ -5,7 +5,7 @@ listed in `authflow-api.md`.
 
 ## 1. Runtime model: the browser calls Authgear directly
 
-- The Custom UI is static files. The only exception is an Apple POST callback route, if the user chose to add one. Every API call is
+- The Custom UI is static files. The only exception is an Apple POST callback route, when Apple sign-in is in the plan. Every API call is
   `fetch(url, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body })`.
 - **CORS.** Authgear allows a cross-origin call only from known origins. For a Custom UI, that's the origin of the
   client's `x_custom_ui_uri` or of a page in `ui.custom_ui_endpoints` (the full list is in the `authflow-api.md` errata).
@@ -103,7 +103,7 @@ logic lives in one place.
 5. The provider's own console must list `https://<ui-origin>/oauth-callback` (and the local dev
    URL) as an authorized redirect URI. This is the Custom UI URL, **not** Authgear's `/sso/oauth2/callback/<alias>`.
 6. Guard the callback against running twice (StrictMode, reloads). The authorization code is single-use.
-7. Apple: Apple POSTs the callback (`form_post`). Implement whatever the user chose in step 2 (see the `authflow-api.md` errata).
+7. Apple: Apple POSTs the callback (`form_post`). Implement the handling agreed in the screen plan (step 2; see the `authflow-api.md` errata).
 
 ## 6. OTP code and link screens
 

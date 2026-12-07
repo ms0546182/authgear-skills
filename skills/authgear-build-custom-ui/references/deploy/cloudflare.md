@@ -39,7 +39,7 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    - For production, recommend a custom domain on the **same registrable domain** as the project's Authgear
      custom domain (e.g. UI `login.example.com`, Authgear `auth.example.com`). If passkeys are used in browsers, it
      must be a subdomain of the Authgear host instead (e.g. `login.auth.example.com`). The zone must be on Cloudflare.
-   - If the user chose to support Apple sign-in with a POST callback route, the deploy needs a Worker script (not assets only).
+   - If Apple sign-in is in the plan (on Cloudflare it gets a POST callback route by default), the deploy needs a Worker script (not assets only).
      In SPA mode, browser **navigation** requests (Apple's form POST is one) are served `index.html` without running the
      Worker. So configure `assets.run_worker_first` for that route (see the "Navigation requests" section of the SPA routing
      page above), and test that a real POST reaches the Worker.

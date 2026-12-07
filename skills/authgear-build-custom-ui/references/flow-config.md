@@ -34,7 +34,7 @@ before the parent's next sibling step. `target_step` refers to another step by i
    the YAML can cause (SKILL.md step 1a): a magic-link waiting screen if `email_otp_mode: login_link`, and 2FA
    enrollment screens if a 2FA grace period applies.
 4. **Run the review checklist** below.
-5. **Ask about Apple first**, when it applies, with AskUserQuestion in its own reply (`SKILL.md` step 2). Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
+5. **Ask about Apple first** only when it needs a question (`SKILL.md` step 2: "Build only" or a static-only host), with AskUserQuestion in its own reply. Then **present the screen plan** and get confirmation with AskUserQuestion, the same way as the original skill. Example:
 
 ```
 /login  → login "default"
@@ -103,7 +103,7 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
       runs on Authgear's shared demo OAuth app (`pkg/lib/authn/sso/oauth_provider.go`). The user can't add the Custom UI's
       `/oauth-callback` to that app, so expect the provider to reject it. Tell the user they need their own provider credentials.
 - [ ] **Apple** (a provider with `type: apple` in `identity.oauth.providers`, or the user says they use it): Apple returns
-      via a form POST, which static files can't receive (see errata). Ask with AskUserQuestion in its own reply, before the screen plan: "Add a route that receives Apple's POST" or "Leave Apple out of this Custom UI". The user can type another approach. Do not ask this as "(a) or (b)" in the screen-plan message.
+      via a form POST, which static files can't receive (see errata). On a deploy target that runs server code (Cloudflare), plan the POST route and state it in the screen plan without asking. For "Build only" or a static-only host, ask with AskUserQuestion in its own reply, before the screen plan (`SKILL.md` step 2).
 - [ ] `reauth_flows` present, or the app uses reauthentication: the Custom UI must detect `id_token_hint` and run `reauth`
       (SKILL.md → Reauthentication).
 - [ ] Link vs code is mostly **not** in the flow YAML (`getOTPForm` in `pkg/lib/authenticationflow/declarative/utils_common.go`):
