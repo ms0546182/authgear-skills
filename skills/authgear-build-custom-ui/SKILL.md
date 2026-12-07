@@ -125,9 +125,9 @@ flow**. A flow that is defined and happens to be named `default` is fine: it's i
 The UI needs a defined flow for login, signup (or `signup_login`), forgot password and reauth. If any of them, or a flow
 they reference, is missing, ask **one** question with AskUserQuestion, covering every missing flow at once. Don't ask
 separately about each flow, about reauth, or whether to show the YAML first, and don't explain generated flows. Ask it
-in these words (translated to the user's language): "Add custom sign-in flows to <project ID>? If you want to change the
-sign-in later (a new login method, 2FA, …), rerun this skill and rebuild the Custom UI." Options:
-- **"Add the flows (Recommended)"**, described as "They match how sign-in works today.": draft them from `generate_config_*.go` and their config, then, with the Portal MCP
+in these words (translated to the user's language): "Add custom sign-in flows to <project ID>? To change sign-in later
+(for example, to add a login method or 2FA), rerun this skill to rebuild the Custom UI." Options:
+- **"Add the flows (Recommended)"**, described as "Same sign-in as today.": draft them from `generate_config_*.go` and their config, then, with the Portal MCP
   server, add them to `authentication_flow` (keeping every other setting) and continue. Without it, show the YAML; they
   add it (Portal: Advanced → Edit Config, or their config source), and you continue once they've shared the updated config.
 - **"Stop"**, described as "Don't build the Custom UI.": don't build.
@@ -160,8 +160,8 @@ Every Custom UI also handles **reauthentication** (the SDK's `reauthenticate`); 
 [Reauthentication](#reauthentication).
 
 **b. Framework and deployment target.** **Don't ask about the framework:** use React SPA (Vite, TypeScript; static
-files calling the Authentication Flow API from the browser), unless the user already named another framework. Say which
-framework you're using when you ask the deployment question, so the user can name another one there.
+files calling the Authentication Flow API from the browser), unless the user already named another framework. State it
+in the screen plan (step 2), so the user can ask for another one there.
 
 **Always ask the deployment target with AskUserQuestion**, even though it has only one dedicated reference today. Don't
 decide for the user or announce "those are the only options": the user must get the chance to pick "Other" and type what
@@ -175,8 +175,8 @@ they want ("Other" is added automatically):
       "header": "Deploy",
       "multiSelect": false,
       "options": [
-        { "label": "Cloudflare (Recommended)", "description": "Deploy as static assets on Cloudflare Workers with wrangler. You log in to Cloudflare yourself." },
-        { "label": "Build only", "description": "Build and test locally; I'll deploy the static files myself." }
+        { "label": "Cloudflare (Recommended)", "description": "Hosted on Cloudflare Workers. You sign in to Cloudflare yourself." },
+        { "label": "Build only", "description": "Build and test it here. You deploy the files yourself." }
       ]
     }
   ]
@@ -193,8 +193,8 @@ Handling the answers:
 - Record the choices in the manifest (`framework`, e.g. `"react-spa"` or `"vue-spa"`; `deployTarget`, e.g. `"cloudflare"`,
   `"vercel"` or `"none"`).
 
-Then ask about the UI stack in a second AskUserQuestion call (one call, two questions). **Always ask; never skip it because
-defaults exist.** The defaults go first; the user can name anything else through "Other":
+Ask about the UI stack in the same AskUserQuestion call (with the flows question from step 1a, if any). **Always ask;
+never skip it because defaults exist.** The defaults go first; the user can name anything else through "Other":
 
 ```json
 {
@@ -204,8 +204,8 @@ defaults exist.** The defaults go first; the user can name anything else through
       "header": "Styling",
       "multiSelect": false,
       "options": [
-        { "label": "Tailwind CSS (Recommended)", "description": "Utility-first CSS, installed through its Vite plugin." },
-        { "label": "CSS Modules", "description": "Plain scoped CSS files. No extra dependency; Vite supports it out of the box." }
+        { "label": "Tailwind CSS (Recommended)", "description": "Utility classes, added through its Vite plugin." },
+        { "label": "CSS Modules", "description": "Plain CSS files scoped to each component. No extra dependency." }
       ]
     },
     {
@@ -213,7 +213,7 @@ defaults exist.** The defaults go first; the user can name anything else through
       "header": "Components",
       "multiSelect": false,
       "options": [
-        { "label": "Radix UI (Recommended)", "description": "Radix Primitives: unstyled, accessible components (dialog, select, checkbox, …), styled with the chosen styling approach." },
+        { "label": "Radix UI (Recommended)", "description": "Unstyled, accessible building blocks such as dialogs, selects and checkboxes." },
         { "label": "None", "description": "Hand-written components only. Fewest dependencies." }
       ]
     }
