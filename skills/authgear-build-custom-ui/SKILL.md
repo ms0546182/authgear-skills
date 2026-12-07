@@ -478,6 +478,8 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
   (each step's JSON pointer, e.g. `/login_flows/0/steps/0/one_of/1/steps/0`), the
   screen it produces, the source file(s) that implement it, and the test file(s) that cover it. Also list the
   accepted warnings from step 2 and the reason each was accepted.
+  Write it from the code, not from the plan: check that every named file exists, that each screen title matches the
+  locale file, and that each row describes a screen that was actually built. A later update run trusts this map.
 
 ### 8. Deploy
 
