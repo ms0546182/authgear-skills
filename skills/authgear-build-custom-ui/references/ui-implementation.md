@@ -68,6 +68,8 @@ Treat the query as opaque and forward all of it.
   and the `authflow-api.md` erratum), so `finished` arrives with no `finish_redirect_uri`. Show a "Password changed" screen
   with a "Back to sign in" link to the login route that keeps the full stored `urlQuery`. If a recovery flow ever does return
   a `finish_redirect_uri` (e.g. `x_ref` slipped through), don't follow it; it would end in `login_required`.
+- **No Back once a flow has finished.** A finished result (the "Password changed" screen) must not offer Back: the step
+  behind it has already been used, and going back to it only shows an error.
 - **Unsupported step fallback.** If a response has an action that isn't in the screen plan, render a
   clear error. In dev builds include `action.type`/`data.type`. Log the whole result to the console.
 
