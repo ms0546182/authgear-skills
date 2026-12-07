@@ -297,7 +297,10 @@ finished, like a modern product's sign-in page, not a bare form.
   subheading per screen, and a full-width primary button.
 - **Typography:** a clear size hierarchy and readable line height.
 - **Controls:** plain `<form>`, `<input>` and `<button>` elements (no wrappers that break password manager autofill),
-  with clear labels, a visible focus ring, and inline error text under the field. Buttons with primary / secondary /
+  with clear labels, a visible focus ring for keyboard use, and inline error text under the field. Radix moves focus
+  from script when a tab or option is clicked, and Chromium then shows the keyboard ring on a mouse click: record the
+  last input (`pointerdown` vs `keydown`, e.g. on `<html data-input>`) and hide `:focus-visible` on non-text controls
+  after pointer input. Text fields keep their ring. Buttons with primary / secondary /
   link styles, a disabled style, and a spinner while submitting (disable double submit). A password show/hide toggle.
   A segmented or large single input for OTP codes. A resend button with its countdown. The pointer cursor on everything
   clickable (buttons, tabs, options, checkboxes, labels); Tailwind v4's base styles reset buttons to the default cursor.

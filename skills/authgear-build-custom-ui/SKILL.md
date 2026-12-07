@@ -400,6 +400,9 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      the first state looks fine.
    - **Hover and cursor:** a screenshot doesn't show the cursor. Check in the page (e.g. `getComputedStyle(el).cursor`)
      that every button, tab, option, checkbox and link shows `pointer`, and disabled controls don't.
+   - **Focus ring after a click:** click each tab and option with the mouse, then check that the focused element has no
+     outline (`getComputedStyle(document.activeElement).outlineStyle`), and that Tab still shows one
+     (`ui-implementation.md` §15, Controls).
 
    Credentials and secrets: ask the user for a **test** account (or a test email/phone for signup); never use their real
    account. Don't write credentials, OTP codes or the PKCE verifier into files or commits. When a step needs something only
