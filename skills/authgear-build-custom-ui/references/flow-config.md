@@ -22,12 +22,10 @@ before the parent's next sibling step. `target_step` refers to another step by i
 
 1. **Validate.** Check the YAML against the schema file. Report anything Authgear would reject.
    **Generated flows aren't supported** (SKILL.md step 1a): every entry flow, and every flow it references, must be defined
-   in the YAML. If one isn't, stop. If the user wants help, draft a definition by reading the matching
+   in the YAML. If one isn't, ask the one question in SKILL.md step 1a. To draft the missing flows, read the matching
    `generate_config_*.go` (e.g. `generate_config_login_flow.go`, `generate_config_account_recovery_flow.go`) against their
-   `identity`, `authentication`, `authenticator`, `verification`, `bot_protection` and `ui.forgot_password` config, and
-   show it as YAML for them to add to their config. Build only after the updated config comes back.
-2. **Choose the entry flows**: login / signup (or `signup_login`) / forgot-password, plus reauth if the app
-   reauthenticates, by `type` + `name`. The user chooses these (SKILL.md step 1a) from the flows defined in the YAML.
+   `identity`, `authentication`, `authenticator`, `verification`, `bot_protection` and `ui.forgot_password` config.
+2. **Choose the entry flows**: login / signup (or `signup_login`) / forgot-password / reauth, by `type` + `name`. The user chooses these (SKILL.md step 1a) from the flows defined in the YAML.
 3. **Walk each entry flow's tree.** Follow nested `steps`, and `signup_login` → `signup_flow`/`login_flow`.
    For each reachable step / identification / authentication, note the screen it needs. Look up the
    response and input shape for each in `authflow-api.md` → source map. Also add the screens that config **outside**
@@ -53,8 +51,7 @@ Choosing entry routes: Authgear sends every user to the **one** Custom UI sign-i
 `ui.custom_ui_endpoints.authentication`, or a client's own Custom UI URI), and passes no "page" hint. Make that URI the login route. Link
 to the other entry routes, keeping the query string. The pages that links open (`/reset-password`, `/login-link`) are
 separate keys of `ui.custom_ui_endpoints`, not entry routes.
-`reauth` is needed only if the user's app reauthenticates (SKILL.md → Reauthentication). It uses the same
-sign-in page and is chosen by `id_token_hint`. `promote` is needed only if the user asks for it.
+`reauth` (SKILL.md → Reauthentication) uses the same sign-in page and is chosen by `id_token_hint`. `promote` is needed only if the user asks for it.
 
 ## Review checklist (run on every new or changed YAML)
 
@@ -104,8 +101,7 @@ Compare against the built-in layout in `generate_config_login_flow.go`.
       `/oauth-callback` to that app, so expect the provider to reject it. Tell the user they need their own provider credentials.
 - [ ] **Apple** (a provider with `type: apple` in `identity.oauth.providers`, or the user says they use it): Apple returns
       via a form POST, which static files can't receive (see errata). On a deploy target that runs server code (Cloudflare), plan the POST route and state it in the screen plan without asking. For "Build only" or a static-only host, ask with AskUserQuestion in its own reply, before the screen plan (`SKILL.md` step 2).
-- [ ] `reauth_flows` present, or the app uses reauthentication: the Custom UI must detect `id_token_hint` and run `reauth`
-      (SKILL.md → Reauthentication).
+- [ ] The Custom UI detects `id_token_hint` and runs `reauth` (SKILL.md → Reauthentication).
 - [ ] Link vs code is mostly **not** in the flow YAML (`getOTPForm` in `pkg/lib/authenticationflow/declarative/utils_common.go`):
       - Verification (`verify`) is always a code.
       - Email OTP is a magic link only when `authenticator.oob_otp.email.email_otp_mode` is `login_link`. That applies to

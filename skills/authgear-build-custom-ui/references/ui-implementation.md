@@ -41,7 +41,7 @@ Treat the query as opaque and forward all of it.
 - `ui_locales`: choose the UI language from it (§14). It's part of the stored `urlQuery`, so callback and resumed pages
   get it too.
 - `login_hint`: if present and it is a plain login ID, prefill the identifier field.
-- `id_token_hint`: if present and the build supports reauthentication, create the `reauth` flow instead of `login`
+- `id_token_hint`: if present, create the `reauth` flow instead of `login`
   (SKILL.md → Reauthentication).
 - `x_color_scheme`: honour `light`/`dark` if the UI supports themes.
 

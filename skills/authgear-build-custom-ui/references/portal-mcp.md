@@ -71,7 +71,8 @@ Read it again whenever the user says they changed something in the Portal, rathe
 3. **Confirm first.** Explain the change in plain words (e.g. "add a test client named *Custom UI (localhost)* that
    redirects to `http://localhost:5173/login`") and show the YAML diff of the changed part. Then ask with AskUserQuestion:
    "Apply it (Recommended)" / "Don't apply; I'll change it in the Portal". On the second answer, give the Portal path as
-   in SKILL.md. One confirmation can cover several changes made together.
+   in SKILL.md. One confirmation can cover several changes made together. If the user already said yes to the change
+   (e.g. "Add the flows" in step 1a), that answer is the confirmation: don't ask again, just show the diff.
 4. **Write with the checksum** from the read. Then tell the user what changed.
 5. **On errors**, follow the tool's error text:
    - Checksum mismatch: someone else changed the config. Read it again, reapply the same edit, and ask again only if the

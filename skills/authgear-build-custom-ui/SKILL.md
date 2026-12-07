@@ -140,14 +140,19 @@ the entry flows, plus every flow they reference (a `signup_login` branch's `sign
 verification, bot protection, …). A static UI built against it would silently break, so **never build against a generated
 flow**. A flow that is defined and happens to be named `default` is fine: it's in the config.
 
-If an entry point the user needs has no defined flow (or a referenced flow is missing), stop and explain why. Offer to draft
-the definition: derive what the server generates today from `generate_config_*.go` and their config, and show it as YAML.
-With the Portal MCP server, offer to add it to `authentication_flow` yourself (after their confirmation). Otherwise they
-add it (Portal: Advanced → Edit Config, or their config source), and you continue once they've shared the updated config.
+The UI needs a defined flow for login, signup (or `signup_login`), forgot password and reauth. If any of them, or a flow
+they reference, is missing, ask **one** question with AskUserQuestion, covering every missing flow at once. Don't ask
+separately about each flow, about reauth, or whether to show the YAML first. Say in the question that the flows will
+match what the server generates today, and that afterwards they no longer follow the project's settings: to change a
+flow later (new login method, 2FA, …), they edit the flow and rebuild the Custom UI. Options:
+- **"Add the flows (Recommended)"**: draft them from `generate_config_*.go` and their config, then, with the Portal MCP
+  server, add them to `authentication_flow` (keeping every other setting) and continue. Without it, show the YAML; they
+  add it (Portal: Advanced → Edit Config, or their config source), and you continue once they've shared the updated config.
+- **"Stop"**: don't build. Explain that the skill builds only against defined flows.
 
 **Choosing the flows.** Once you have the config, list the flows it defines per type (`login_flows`, `signup_flows`,
 `signup_login_flows`, `account_recovery_flows`, `reauth_flows`). Then ask the user which flow each entry point uses (login,
-signup or signup-login, forgot password, reauth if needed). Use AskUserQuestion with the flow names as options when they
+signup or signup-login, forgot password, reauth). Use AskUserQuestion with the flow names as options when they
 fit; if a type has exactly one defined flow, use it and say so.
 Also read `ui.authentication_flow.groups` and every client's `x_authentication_flow_allowlist` (with the project sign-in
 page, every client uses the Custom UI): only offer flows that every client with an allowlist allows, without mentioning
@@ -170,8 +175,7 @@ shared part of it):
 - `authenticator.password.force_change`: when false, `change_password` appears only for expired passwords, not for
   policy changes (`intent_login_flow_step_change_password.go`).
 
-Also ask whether their app uses **reauthentication** (asking a signed-in user to confirm their identity again,
-e.g. the SDK's `reauthenticate`). If it does, the Custom UI must also handle the `reauth` flow; see
+Every Custom UI also handles **reauthentication** (the SDK's `reauthenticate`); don't ask whether the app uses it. See
 [Reauthentication](#reauthentication).
 
 **b. Framework and deployment target.** **Always ask these with AskUserQuestion, even though each has only one dedicated
@@ -302,7 +306,7 @@ Read `references/flow-config.md` and do the following:
 1. Parse the YAML and check it against the schema rules listed there. Report
    anything that Authgear would reject.
 2. Use the **entry flows** the user chose in step 1a (the `type` + `name` the UI creates for login, for signup or a
-   combined `signup_login`, for forgot-password, and for reauth if the app reauthenticates). All of them, and every flow
+   combined `signup_login`, for forgot-password, and for reauth). All of them, and every flow
    they reference, must be defined in the YAML (step 1a). If any client has a flow allowlist, check that the chosen flows are in it.
 3. Walk each entry flow's step tree, following `signup_login` →
    `signup_flow`/`login_flow` references and nested `steps`. List every
@@ -540,12 +544,11 @@ offer a same-site custom domain there, or ask them to accept the limitation (rec
 
 ## Reauthentication
 
-When the user's app asks a signed-in user to confirm their identity again (e.g. the SDK's `reauthenticate`), Authgear
-redirects to the same Custom UI sign-in page. It forwards `id_token_hint` (but not `prompt`).
+Every Custom UI supports it. When the user's app asks a signed-in user to confirm their identity again (e.g. the SDK's
+`reauthenticate`), Authgear redirects to the same Custom UI sign-in page. It forwards `id_token_hint` (but not `prompt`).
 
 - Detect `id_token_hint` in the authorization query, and create a **`reauth`** flow (one defined in `reauth_flows`; a
-  generated one isn't supported, see step 1a) instead of `login`, still sending `url_query` in the body. Confirm with the user that their app only sends
-  `id_token_hint` for reauthentication.
+  generated one isn't supported, see step 1a) instead of `login`, still sending `url_query` in the body.
 - The flow must start with an `identify` step using `identification: id_token`, as the generated one does
   (`generate_config_reauth_flow.go`; use it as the model when drafting a definition). That step completes by itself from the session's `id_token_hint`, so the user
   normally sees only the `authenticate` screens (password, OTP, TOTP, passkey…). Don't show an identifier field.
