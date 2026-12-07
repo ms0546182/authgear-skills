@@ -401,6 +401,17 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
      shows the "invalid or expired link" message (this works from localhost, since the test client's Custom UI URI allows
      its origin). Real links only reach these pages once the project's pages are set (step 8), because the keys are
      project-wide. Don't set them to `localhost` unless the user confirms the project has no real users, and restore them afterwards.
+     Until then, a real emailed link opens Authgear's own page (e.g. `{endpoint}/authflow/v2/reset_password?code=…`).
+     To test it on the Custom UI without changing the project, keep the code and open
+     `http://localhost:5173/reset-password?code=…` instead (codes are single-use).
+   - **Reauth:** it needs an ID token. Do the PKCE exchange inside the browser page (verifier in the page's
+     `sessionStorage`, never in a file): sign in, exchange the code at `{endpoint}/oauth2/token`, then open the authorize
+     URL with `id_token_hint={id_token}&max_age=0`. Check that the reauth screen appears and finishes at the redirect URI.
+   - **"Continue as …"** (`select_account`): it appears only when the browser sends Authgear's session cookie with the
+     API call. If it never appears after a finished sign-in, list the browser's cookies (e.g. Playwright's
+     `context.cookies()`). No session cookie usually means the host isn't same-site with Authgear, or the cookie was
+     rejected (e.g. a self-hosted `http.cookie_domain` that includes a port). Report it rather than changing project
+     settings; the UI code isn't the cause.
    - **Every step:** no console errors, no CORS failures, and no unexpected 4xx/5xx in the network log (read the error
      `reason` when there is one).
    - Screenshots of the main screens at mobile and desktop width, in each colour scheme the UI can show, and in a second language if
