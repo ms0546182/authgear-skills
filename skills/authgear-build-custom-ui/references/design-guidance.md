@@ -29,7 +29,9 @@ The form must show the first screen the UI will build, not a generic one:
 `BRAND.fonts` always starts with `{ name: "System", family: "system-ui, sans-serif" }`. If the user named a font, add
 it next. Then add up to three fonts that suit the logo, the brand name and the language of the sign-in copy. For a
 non-Latin script (e.g. Chinese, Japanese, Arabic), a font must be able to draw it, or it falls back to the system font
-and looks unchanged. Label the chips with the real font names, not moods like "Modern".
+and looks unchanged. Label the chips with the real font names, not moods like "Modern". The same list is offered twice:
+once for the heading font (the page title) and once for the body font (everything else), so the user can pair a display
+font with a plain one.
 
 ## 2. Show it
 
@@ -64,7 +66,7 @@ background:
 
 The picker is the question: don't also ask the layout or the adjustments with AskUserQuestion. It opens on three
 previews (Center, Left, Right) with nothing selected; don't choose for the user. Clicking one shows it large with the
-adjustments: roundness, density, font, and appearance (auto, light or dark). Tell the user to press **Use this** and then come back and
+adjustments: roundness, density, heading font, body font, and appearance (auto, light or dark). Tell the user to press **Use this** and then come back and
 say they're done.
 
 ## 3. Read the result
@@ -76,12 +78,13 @@ When the user says they're done, read `result.json` (served) or take the JSON th
   "layout": "left",
   "roundness": "medium",
   "density": "standard",
-  "font": "Inter",
+  "headingFont": "Source Serif 4",
+  "bodyFont": "Inter",
   "colorScheme": "auto"
 }
 ```
 
 `layout` is `center`, `left` or `right`. `roundness` is `small`, `medium` or `large`. `density` is `loose`, `standard`
-or `compact`. `font` is the font name they clicked. `colorScheme` is `auto` (follow the device), `light` or `dark`. If `result.json` is missing,
+or `compact`. `headingFont` and `bodyFont` are the font names they clicked. `colorScheme` is `auto` (follow the device), `light` or `dark`. If `result.json` is missing,
 they didn't press the button: ask them to. Record the result in `manifest.design`, then stop the server (kill the
 process you started). Apply later visual requests ("make the logo smaller") when they ask.

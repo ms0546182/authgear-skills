@@ -69,9 +69,11 @@ const server = createServer(async (req, res) => {
     for (const [k, values] of Object.entries(allowed)) {
       if (!values.includes(choice[k])) return send(res, 400, `Bad ${k}`);
     }
-    if (typeof choice.font !== "string" || !choice.font || choice.font.length > 80) return send(res, 400, "Bad font");
-    const clean = { layout: choice.layout, roundness: choice.roundness, density: choice.density, font: choice.font,
-      colorScheme: choice.colorScheme };
+    for (const k of ["headingFont", "bodyFont"]) {
+      if (typeof choice[k] !== "string" || !choice[k] || choice[k].length > 80) return send(res, 400, `Bad ${k}`);
+    }
+    const clean = { layout: choice.layout, roundness: choice.roundness, density: choice.density,
+      headingFont: choice.headingFont, bodyFont: choice.bodyFont, colorScheme: choice.colorScheme };
     await writeFile(resultFile, JSON.stringify(clean, null, 2) + "\n");
     return send(res, 200, JSON.stringify({ ok: true }), "application/json");
   }

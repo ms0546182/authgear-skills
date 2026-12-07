@@ -427,7 +427,8 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
       "layout": "left",
       "roundness": "medium",
       "density": "standard",
-      "font": "System",
+      "headingFont": "System",
+      "bodyFont": "System",
       "colorScheme": "auto"
     },
     "deployTarget": "cloudflare",

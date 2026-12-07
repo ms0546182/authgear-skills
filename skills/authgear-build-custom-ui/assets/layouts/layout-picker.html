@@ -67,7 +67,7 @@
       overflow: hidden;
       background: var(--canvas);
       position: relative;
-      font-family: var(--font);
+      font-family: var(--body-font);
       font-size: 10px;
     }
     .auth[data-layout="left"], .auth[data-layout="right"] { grid-template-columns: 1.05fr 0.95fr; background: white; }
@@ -113,7 +113,7 @@
       width: 3.4em; height: 3.4em; border-radius: 1em;
       display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font-weight: 750;
     }
-    .form h2 { margin: 0.2em 0 0; font-size: 1.6em; }
+    .form h2 { margin: 0.2em 0 0; font-size: 1.6em; font-family: var(--heading-font); }
     .sub, .fine { margin: 0; color: #8b93a3; font-size: 1em; }
     /* Mirrors the built identify screen: a full-width button per provider, an "or" rule, Email / Phone tabs, one field. */
     .socials { display: grid; gap: 0.4em; }
@@ -174,7 +174,8 @@
       <aside class="panel">
         <div class="group"><p data-ui="roundness"></p><div class="chips" data-key="roundness"><button class="chip" data-value="small"></button><button class="chip" data-value="medium"></button><button class="chip" data-value="large"></button></div></div>
         <div class="group"><p data-ui="density"></p><div class="chips" data-key="density"><button class="chip" data-value="loose"></button><button class="chip" data-value="standard"></button><button class="chip" data-value="compact"></button></div></div>
-        <div class="group"><p data-ui="font"></p><div class="chips" id="font-chips" data-key="font"></div></div>
+        <div class="group"><p data-ui="headingFont"></p><div class="chips font-chips" data-key="headingFont"></div></div>
+        <div class="group"><p data-ui="bodyFont"></p><div class="chips font-chips" data-key="bodyFont"></div></div>
         <div class="group"><p data-ui="colorScheme"></p><div class="chips" data-key="colorScheme"><button class="chip" data-value="auto"></button><button class="chip" data-value="light"></button><button class="chip" data-value="dark"></button></div></div>
         <div class="actions"><button class="quiet" id="reset"></button><button class="primary" id="done"></button></div>
       </aside>
@@ -224,7 +225,8 @@
       layouts: { center: "Center", left: "Left", right: "Right" },
       roundness: "Roundness",
       density: "Density",
-      font: "Font",
+      headingFont: "Heading font",
+      bodyFont: "Body font",
       colorScheme: "Appearance",
       values: {
         small: "Small", medium: "Medium", large: "Large",
@@ -236,12 +238,17 @@
       saved: "Saved. Go back to the chat and say you're done.",
       copied: "Copied. Paste it back into the chat."
     };
-    const state = { layout: "", roundness: "medium", density: "standard", font: BRAND.fonts[0].name, colorScheme: "auto" };
+    const state = { layout: "", roundness: "medium", density: "standard", headingFont: BRAND.fonts[0].name, bodyFont: BRAND.fonts[0].name, colorScheme: "auto" };
     const defaults = { ...state };
     let previewTab = 0; // which login ID tab the preview shows; not part of the design
     const radii = { small: "4px", medium: "8px", large: "999px" };
     const deviceDark = matchMedia("(prefers-color-scheme: dark)");
     // artSvg is filled from the user's logo. Leave it empty when there is no logo. Do not draw unrelated circles.
+
+    function fontFamily(name) {
+      const font = BRAND.fonts.find((f) => f.name === name);
+      return font && font.family ? font.family : `'${name}', sans-serif`;
+    }
 
     function preview(layout) {
       // "auto" follows the device, as the built UI will (prefers-color-scheme).
@@ -260,9 +267,7 @@
         ? `<div class="phone"><div class="field">${active.country} ▾</div><div class="field">${active.placeholder}</div></div>`
         : `<div class="field">${active.placeholder}</div>`;
       const fields = `${tabs}<div class="field-label">${active.label}</div>${input}`;
-      const chosen = BRAND.fonts.find((font) => font.name === state.font);
-      const family = chosen && chosen.family ? chosen.family : `'${state.font}', sans-serif`;
-      return `<div class="auth" data-layout="${layout}" data-density="${state.density}" data-scheme="${scheme}" data-photo="${BRAND.photoSrc ? "yes" : "no"}" style="--primary:${BRAND.primary};--on-primary:${BRAND.onPrimary};--canvas:${BRAND.canvas};--radius:${radii[state.roundness]};--font:${family};--photo:url('${BRAND.photoSrc || ""}')">
+      return `<div class="auth" data-layout="${layout}" data-density="${state.density}" data-scheme="${scheme}" data-photo="${BRAND.photoSrc ? "yes" : "no"}" style="--primary:${BRAND.primary};--on-primary:${BRAND.onPrimary};--canvas:${BRAND.canvas};--radius:${radii[state.roundness]};--heading-font:${fontFamily(state.headingFont)};--body-font:${fontFamily(state.bodyFont)};--photo:url('${BRAND.photoSrc || ""}')">
         <div class="art">${BRAND.artSvg || ""}</div>
         <div class="form">
           <div class="logo">${logo}</div>
@@ -283,10 +288,8 @@
       fontLink.href = "https://fonts.googleapis.com/css2?" + remoteFonts.map((font) => `family=${font.name.replace(/ /g, "+")}:wght@400;700`).join("&") + "&display=swap";
       document.head.appendChild(fontLink);
     }
-    document.querySelector("#font-chips").innerHTML = BRAND.fonts.map((font) => {
-      const family = font.family || `'${font.name}', sans-serif`;
-      return `<button class="chip" data-value="${font.name}" style="font-family:${family}">${font.name}</button>`;
-    }).join("");
+    const fontChips = BRAND.fonts.map((font) => `<button class="chip" data-value="${font.name}" style="font-family:${fontFamily(font.name)}">${font.name}</button>`).join("");
+    document.querySelectorAll(".font-chips").forEach((chips) => { chips.innerHTML = fontChips; });
 
     const pick = document.querySelector("#pick");
     const labels = ["center", "left", "right"];

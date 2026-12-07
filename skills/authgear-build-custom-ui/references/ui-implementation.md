@@ -278,12 +278,14 @@ Apply `manifest.design` from the layout picker (SKILL.md step 3). The rest follo
 finished, like a modern product's sign-in page, not a bare form.
 
 - **Theme tokens in one place** (`src/theme.css`, or the styling library's theme): colours (background, surface, text,
-  muted text, border, primary, primary text, danger, success, focus ring), radius, spacing, shadow, font. Take the
+  muted text, border, primary, primary text, danger, success, focus ring), radius, spacing, shadow, heading and body fonts. Take the
   colours from the brand used in the picker, or one accessible neutral palette with a single primary colour. Restyling
   should mostly mean editing this one file.
   - `roundness` → control radius: `small` 4px, `medium` 8px, `large` 999px.
   - `density` → form padding and gaps: `loose`, `standard` or `compact`.
-  - `font` → `System` is the system font stack; otherwise load that family, with the system stack as fallback.
+  - `headingFont` → screen titles; `bodyFont` → everything else. `System` is the system font stack; otherwise load
+    that family, with the system stack as fallback. Load each family once, even when both use it. A manifest from an
+    earlier build may have a single `font`: use it for both.
 - **Light and dark mode:** `colorScheme` `auto` follows the device (`prefers-color-scheme`); `light` or `dark` always
   uses that one. In every case, `x_color_scheme` from §2 overrides it when present. Check text contrast (WCAG AA) in
   each scheme the UI can show.
