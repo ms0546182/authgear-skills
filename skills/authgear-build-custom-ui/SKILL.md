@@ -178,23 +178,17 @@ shared part of it):
 Every Custom UI also handles **reauthentication** (the SDK's `reauthenticate`); don't ask whether the app uses it. See
 [Reauthentication](#reauthentication).
 
-**b. Framework and deployment target.** **Always ask these with AskUserQuestion, even though each has only one dedicated
-reference today.** Don't decide for the user or announce "those are the only options": the user must get the chance to pick
-"Other" and type what they want. Ask both in one call (AskUserQuestion needs at least two options per question, so each has
-a real second choice; "Other" is added automatically):
+**b. Framework and deployment target.** **Don't ask about the framework:** use React SPA (Vite, TypeScript; static
+files calling the Authentication Flow API from the browser), unless the user already named another framework. Say which
+framework you're using when you ask the deployment question, so the user can name another one there.
+
+**Always ask the deployment target with AskUserQuestion**, even though it has only one dedicated reference today. Don't
+decide for the user or announce "those are the only options": the user must get the chance to pick "Other" and type what
+they want ("Other" is added automatically):
 
 ```json
 {
   "questions": [
-    {
-      "question": "Which framework should the Custom UI use?",
-      "header": "Framework",
-      "multiSelect": false,
-      "options": [
-        { "label": "React SPA (Recommended)", "description": "Client-side React app built with Vite and TypeScript. No server; static files call the Authentication Flow API from the browser. Not Next.js." },
-        { "label": "Explain the options", "description": "Tell me what this skill supports and why, then ask again." }
-      ]
-    },
     {
       "question": "Where should the Custom UI be deployed?",
       "header": "Deploy",
@@ -209,10 +203,7 @@ a real second choice; "Other" is added automatically):
 ```
 
 Handling the answers:
-- **"Explain the options"**: explain that React SPA is the recommended path with its own reference here (the Custom UI is
-  static files calling the API from the browser, so no server framework is needed), and that any other framework can be
-  typed under "Other". Then ask the framework question again.
-- **"Other" framework** (e.g. Vue, Svelte, Next.js): use it. Search the web for its current official docs (getting started,
+- **Another framework the user named** (e.g. Vue, Svelte, Next.js): use it. Search the web for its current official docs (getting started,
   routing, env variables, static/SPA build) and use `references/frameworks/react-spa.md` as the checklist of what must be
   true, mapping each requirement and gotcha to the chosen framework (e.g. the double-run guard for flow creation and the
   OAuth callback, reading the query only in entry routes, full-page navigation for `finish_redirect_uri`). Keep the
