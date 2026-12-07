@@ -124,13 +124,13 @@ flow**. A flow that is defined and happens to be named `default` is fine: it's i
 
 The UI needs a defined flow for login, signup (or `signup_login`), forgot password and reauth. If any of them, or a flow
 they reference, is missing, ask **one** question with AskUserQuestion, covering every missing flow at once. Don't ask
-separately about each flow, about reauth, or whether to show the YAML first. Say in the question that the flows will
-match what the server generates today, and that afterwards they no longer follow the project's settings: to change a
-flow later (new login method, 2FA, …), they edit the flow and rebuild the Custom UI. Options:
-- **"Add the flows (Recommended)"**: draft them from `generate_config_*.go` and their config, then, with the Portal MCP
+separately about each flow, about reauth, or whether to show the YAML first, and don't explain generated flows. Ask it
+in these words (translated to the user's language): "Add custom sign-in flows to <project ID>? If you want to change the
+sign-in later (a new login method, 2FA, …), rerun this skill and rebuild the Custom UI." Options:
+- **"Add the flows (Recommended)"**, described as "They match how sign-in works today.": draft them from `generate_config_*.go` and their config, then, with the Portal MCP
   server, add them to `authentication_flow` (keeping every other setting) and continue. Without it, show the YAML; they
   add it (Portal: Advanced → Edit Config, or their config source), and you continue once they've shared the updated config.
-- **"Stop"**: don't build. Explain that the skill builds only against defined flows.
+- **"Stop"**, described as "Don't build the Custom UI.": don't build.
 
 **Choosing the flows.** Once you have the config, list the flows it defines per type (`login_flows`, `signup_flows`,
 `signup_login_flows`, `account_recovery_flows`, `reauth_flows`). Then ask the user which flow each entry point uses (login,
