@@ -270,6 +270,15 @@ Read `references/flow-config.md` and do the following:
    `check_account_status` / `change_password` gates, `select_account`
    requirements, passkey and same-site caveats, OAuth callback needs, and
    `link`-form OTP. Also check the [Cross-site limitations](#cross-site-limitations) that apply to this config (the domain is chosen in step 8).
+   **Custom UI must be on the plan** (`oauth.client.custom_ui_enabled`, `pkg/lib/config/feature_oauth.go`); otherwise
+   every Custom UI URI is rejected with "custom ui is disallowed", which would only show at step 6, after the build. The
+   feature config isn't in `authgear.yaml`: if a client already has a Custom UI URI or `ui.custom_ui_endpoints` is set,
+   it's on the plan; say nothing. Otherwise put this first in the plan's warnings, translated but otherwise as written:
+
+   > Custom UI must be enabled for your Authgear project first. If it isn't, ask Authgear support to turn it on:
+   > https://www.authgear.com/help-desk/
+
+   and use the confirmation options in item 6.
 5. **Apple**, when a reachable provider has `type: apple`. Apple returns with a form POST, so it needs a small server
    route that turns the POST into a redirect to `/oauth-callback` (the Apple erratum in `references/authflow-api.md`).
    - **The deploy target can run server code** (Cloudflare, with a Worker): don't ask. The user set up Apple, so plan the
@@ -280,6 +289,9 @@ Read `references/flow-config.md` and do the following:
      screen-plan message.
 6. Present the screen plan to the user: the routes, the screens in each flow, and the
    warnings. Use a compact table or tree. Write the Apple handling into the rows (for example "Apple: adds a small route on the Worker that receives Apple's POST", or "no Apple"); the user can still object when confirming the plan. Include every security-gate warning; don't silently "fix" their YAML. Get confirmation with AskUserQuestion before the layout step (step 3).
+   When the Custom UI warning (item 4) is shown, the confirmation's options are **"Custom UI is on, continue"** ("It's
+   enabled in my project; the plan looks good.") and **"I'll check first"** ("Stop here. I'll say continue once it's on.").
+   Changes to the plan go through "Other". On "I'll check first", stop and wait; don't build.
 
 ### 3. Pick a layout
 
