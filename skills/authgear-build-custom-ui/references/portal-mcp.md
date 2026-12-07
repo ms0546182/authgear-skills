@@ -72,7 +72,7 @@ Read it again whenever the user says they changed something in the Portal, rathe
    redirects to `http://localhost:5173/login`") and show the YAML diff of the changed part. Then ask with AskUserQuestion:
    "Apply it (Recommended)" / "Don't apply; I'll change it in the Portal". On the second answer, give the Portal path as
    in SKILL.md. One confirmation can cover several changes made together. If the user already said yes to the change
-   (e.g. "Add the flows" in step 1a), that answer is the confirmation: don't ask again, just show the diff.
+   (e.g. "Add the flows" in step 1a, the step 6 test question, the step 8 deploy question), that answer is the confirmation: don't ask again, just show the diff.
 4. **Write with the checksum** from the read. Then tell the user what changed.
 5. **On errors**, follow the tool's error text:
    - Checksum mismatch: someone else changed the config. Read it again, reapply the same edit, and ask again only if the
@@ -90,7 +90,7 @@ Read it again whenever the user says they changed something in the Portal, rathe
 | Create a **test client** | Step 6 | Model it on what the Portal's Create Application screen writes for an SPA (`portal/src/graphql/portal/CreateOAuthClientScreen.tsx`): a random hex `client_id`, a `name` saying it's for local Custom UI testing, `x_application_type: spa`, `redirect_uris`, `grant_types`, `response_types`, plus `x_custom_ui_uri` = the local entry URL. |
 | Set the project's Custom UI pages (`ui.custom_ui_endpoints`: `authentication`, plus `account_recovery` / `login_link` if built) | Step 8, after deploying | The preferred way to point Authgear at the Custom UI. Project-wide: sign-in and links for every client go there. Never set them to `localhost` unless the user confirms the project has no real users. If a key already has another value, ask before replacing it. |
 | Set or clear a client's own Custom UI URI (`x_custom_ui_uri`) | Step 6 (the test client), step 8 (clearing a stale one on a production client) | Never point a production client at `localhost`. |
-| Create the app's client | Step 1d, no client exists | Only with the app type and redirect URIs from the user; otherwise send them to Portal → Applications. |
+| Create the app's client | Step 1c, no client exists | Only with the app type and redirect URIs from the user; otherwise send them to Portal → Applications. |
 | Add native apps (`x_native_apps`) | Hand-off, passkeys in a native app's WebView | Needs the iOS/Android app details from the user. |
 
 Everything else stays in the Portal or with the user: OAuth providers and anything else that needs a secret,

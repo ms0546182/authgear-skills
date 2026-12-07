@@ -24,16 +24,16 @@ Follow what those pages say today: config file format, the SPA fallback setting,
    in `.env.production`, or in the CI build environment. Runtime Worker vars/secrets do **not** reach the static bundle.
 3. **Auth.** The user runs `npx wrangler login` themselves; suggest `! npx wrangler login`. Never ask for their API token in chat.
    For CI, point them to the docs for `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`.
-4. **Name.** Use the project name the user gave (`projectName` in the manifest) as the Worker name. Don't invent one.
+4. **Name.** Use the project name (`projectName` in the manifest) as the Worker name.
    If Cloudflare rejects it (naming rules or already taken), ask the user for another name.
-5. **Confirm before the first deploy.** It publishes to the user's account and creates a public URL.
+5. **Confirm before the first deploy**, in the one step 8 question (SKILL.md). It publishes to the user's account and creates a public URL.
 6. **Headers** (via `_headers` or the documented mechanism):
    - `Content-Security-Policy` with `connect-src 'self' <authgear endpoint> wss://<authgear host>` and
      `frame-ancestors 'none'`. If bot protection is used, add the provider's domains to `script-src` and `frame-src` (and
      `connect-src` if its docs say so), per Turnstile's / reCAPTCHA's current CSP guidance. Test the widget after deploying.
    - `Cache-Control: no-cache` for `index.html`. Hashed `/assets/*` can be cached long.
    - `Referrer-Policy: no-referrer` (or at least `strict-origin`), so a code in `/reset-password?code=…` or `/login-link?code=…` can't leak.
-7. **Domain choice.** Ask before deploying:
+7. **Domain choice.** Ask in the same step 8 question:
    - `*.workers.dev` is fine for a first test. It is **cross-site** with Authgear; see SKILL.md → Cross-site limitations,
      and warn the user if the YAML uses any of those features.
    - For production, recommend a custom domain on the **same registrable domain** as the project's Authgear

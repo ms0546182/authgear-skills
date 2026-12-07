@@ -65,31 +65,15 @@ ui.custom_ui_endpoints (account_recovery, login_link) if set, otherwise Authgear
   client (step 6), so real users are never sent to `localhost`, or when the user explicitly wants different clients on
   different UIs. Both are rejected with "custom ui is disallowed" when Custom UI isn't on the plan; switching from one
   to the other doesn't get around that.
-- **Never ask the user to edit raw config keys.** Most users don't know how to, and it's easy to break the project.
-  Read the config to learn things, but when a setting must change, tell the user **where in the Portal** to change it,
-  using the Portal's labels:
-  - A client's Custom UI URI (`x_custom_ui_uri`, used for the test client): **Applications → (the client) → Custom UI →
-    Custom UI URI**. If that section is missing, Custom UI isn't on their plan; they contact Authgear support.
-  - Native apps for passkeys in WebViews (`x_native_apps`): **Applications → (the native app client) → Passkeys & passwords
-    in mobile apps → Add iOS app / Add Android app**. It only takes effect on a custom domain.
-  - Settings with **no Portal UI**, such as the flow allowlist (`x_authentication_flow_allowlist`) and flow groups: don't
-    mention them to the user and don't ask them to change them. Work within them (e.g. only offer flows the client is
-    allowed to create).
-  - The exceptions are settings the Custom UI needs that have no Portal UI, so they can only be changed in
-    **Advanced → Edit Config**: the flow definitions (step 1a), and the project's Custom UI pages (`ui.custom_ui_endpoints`,
-    step 8). With the Portal MCP server, apply them yourself after confirmation. Without it (the user chose to paste the
-    config at step 1a), give the user the exact YAML, say where in the file it goes, and offer to walk them through it.
-    Don't offer MCP again mid-run.
-
-  Keep the raw key names out of what you say to the user; they're for you, to read the config and the source.
-- **Use the Authgear Portal MCP server if it's connected.** If the agent has its tools (`list_projects`,
-  `get_project_config`, `update_project_config`), read the config through it instead of asking the user to paste it, and
-  make the config changes this skill needs (flow definitions, the test client, Custom UI URIs and pages, native apps) yourself
-  instead of sending the user to the Portal. **Confirm each change with the user first.** Follow
-  `references/portal-mcp.md`. It only covers `authgear.yaml`: secrets (e.g. OAuth providers), templates and domains
-  still go through the Portal. If it isn't connected, recommend connecting it **once, at the start** (step 1a;
-  `references/portal-mcp.md` → Connecting it). If they decline, use the Portal paths above for the rest of the run and
-  don't ask again: MCP servers usually can't be added in the middle of a session.
+- **Change the config through the Portal MCP server; never ask the user to edit raw config keys.** If the agent has its
+  tools (`list_projects`, `get_project_config`, `update_project_config`), read the config through it and make the changes
+  this skill needs (flow definitions, the test client, the project's Custom UI pages, native apps) yourself, after
+  confirmation (`references/portal-mcp.md`). Secrets (e.g. OAuth providers), templates and domains still go through the
+  Portal. If it isn't connected, offer it **once**, at step 1a; if the user declines, don't offer it again (MCP servers
+  usually can't be added mid-session). Without it, name the Portal screen, using its labels (e.g. **Applications → the
+  client → Custom UI → Custom UI URI**). The flow definitions and the project's Custom UI pages have no Portal UI: give
+  the exact YAML for **Advanced → Edit Config** and say where it goes. Other settings with no Portal UI (the flow
+  allowlist, flow groups): work within them and don't mention them. Keep raw key names out of what you say to the user.
 - **Commit step by step, in the generated project.** Don't leave all the work unstaged for one commit at the end. Commit
   each completed, working unit as you go, so the user can review, bisect and revert:
   - New project: if the project isn't inside a git repository, run `git init` when scaffolding (step 4). If it's inside the
@@ -128,10 +112,8 @@ a file path or pasted, and tell them where to find it. Don't search the workspac
   isn't needed.
 - **Self-hosted:** the `authgear.yaml` in their deployment's config source.
 
-The whole file is best: it holds `authentication_flow` and every related section below in one go, and it contains **no
-secrets** (those live in `authgear.secrets.yaml`, which you must never ask for). If the user prefers to share only parts,
-accept the bare `authentication_flow` section (`login_flows:` …) and ask for the related sections below separately, or ask
-the questions directly. Ask with AskUserQuestion (see the rule at the top); don't send the user a long list of config keys.
+The skill needs the whole file: it holds `authentication_flow` and every related section below, and it contains **no
+secrets** (those live in `authgear.secrets.yaml`, which you must never ask for).
 
 **Only flows defined in the config are supported.** Every flow the UI uses must be written out in `authentication_flow`:
 the entry flows, plus every flow they reference (a `signup_login` branch's `signup_flow` / `login_flow`, an
@@ -160,8 +142,7 @@ the allowlist (it has no Portal UI). If no flow suits all of them, tell the user
 plain words, and let them choose. The Custom UI picks the flow by name when it creates it, so this choice is
 the user's.
 
-Some runtime behaviour is set **outside** `authentication_flow`. Read these from the config (or ask, if the user only
-shared part of it):
+Some runtime behaviour is set **outside** `authentication_flow`. Read these from the config:
 - `authenticator.oob_otp.email.email_otp_mode`: `login_link` makes email login OTP a magic **link** instead of a code.
 - `authentication.secondary_authentication_grace_period`: during a 2FA grace period, a login `authenticate` step can
   turn into 2FA **enrollment** (`create_authenticator` screens).
@@ -203,25 +184,14 @@ they want ("Other" is added automatically):
 ```
 
 Handling the answers:
-- **Another framework the user named** (e.g. Vue, Svelte, Next.js): use it. Search the web for its current official docs (getting started,
-  routing, env variables, static/SPA build) and use `references/frameworks/react-spa.md` as the checklist of what must be
-  true, mapping each requirement and gotcha to the chosen framework (e.g. the double-run guard for flow creation and the
-  OAuth callback, reading the query only in entry routes, full-page navigation for `finish_redirect_uri`). Keep the
-  Authentication Flow API calls in the browser, as every reference here assumes. If the framework renders on a server,
-  tell the user what that changes (e.g. the host must run it, not just serve files). Show the user the mapping before scaffolding.
-- **"Other" deploy target** (e.g. Vercel, Netlify): use it. Search the web for that platform's current official docs and
-  meet the same requirements as `references/deploy/cloudflare.md` (SPA fallback, build-time env, the user logs in
-  themselves, confirm before publishing, security headers, domain choice incl. Apple's `form_post` callback, post-deploy
-  steps, recording in the manifest). Show the user how each requirement will be met on that platform before deploying.
+- **Another framework the user named**, or an **"Other" deploy target**: use it, with its current official docs, and meet
+  every requirement in `references/frameworks/react-spa.md` / `references/deploy/cloudflare.md`, keeping the API calls in
+  the browser. Show the user how each requirement maps before scaffolding or deploying.
 - **"Build only"**: skip step 8's commands, and instead list what any host must provide: SPA fallback to `index.html`, the
   security headers (CSP, `Referrer-Policy`, `frame-ancestors`), and Apple's `form_post` callback if Apple is used. Take
   these from `references/deploy/cloudflare.md`; they aren't Cloudflare-specific.
 - Record the choices in the manifest (`framework`, e.g. `"react-spa"` or `"vue-spa"`; `deployTarget`, e.g. `"cloudflare"`,
   `"vercel"` or `"none"`).
-
-The same applies to "Other" in the UI stack question below: research that library's current docs and use it.
-
-The reference for each framework is in `references/frameworks/`: React SPA → `references/frameworks/react-spa.md`.
 
 Then ask about the UI stack in a second AskUserQuestion call (one call, two questions). **Always ask; never skip it because
 defaults exist.** The defaults go first; the user can name anything else through "Other":
@@ -255,11 +225,7 @@ If the user names another library, follow its current official docs the same way
 client-only Vite SPA (no SSR-only setup). Record both answers in the manifest (step 7). The framework reference says how to
 set up the defaults.
 
-**c. Deploy reference.** Cloudflare → `references/deploy/cloudflare.md`; any other target → that file as the checklist,
-plus the platform's own docs (see above). To give a target first-class support (e.g. Vercel), add it as an option in the
-step 1b question and a file under `references/deploy/`.
-
-**d. Project details.** Take as much as possible from the config; ask only what it can't answer:
+**c. Project details.** Take as much as possible from the config; ask only what it can't answer:
 - **Authgear endpoint:** use `http.public_origin` from the config, without asking. Only if the user didn't share it, ask
   them for the **Endpoint** shown on their application's page in the Portal. No trailing slash.
 - **Client:** find the clients in `oauth.clients` (`name`, `client_id`).
@@ -275,20 +241,17 @@ step 1b question and a file under `references/deploy/`.
   - Providers listed: use them (alias, type, `credentials_behavior`), and apply the Apple and demo-credential notes in
     `references/flow-config.md`.
   - None listed, and no chosen flow reaches `identification: oauth`: there's no social login; say nothing.
-  - None listed, but a chosen flow reaches `oauth`: tell the user their flow has an OAuth option but no provider is set up,
-    and ask whether they want social login in the UI (AskUserQuestion: "No, leave it out (Recommended)" / "Yes"). On "Yes",
-    ask them to add the provider(s) in the Portal (Authentication → Social / Enterprise Login) and share the updated config
-    (with the Portal MCP server, read it again instead; providers need secrets, so they can't be added through it).
-    Until then, the UI doesn't render an OAuth button for a provider that doesn't exist.
+  - None listed, but a chosen flow reaches `oauth`: don't ask. Leave social login out of the UI, and say in the screen plan
+    that adding a provider in the Portal (Authentication → Social / Enterprise Login) and updating the UI brings it back.
 - **Hosting domain:** don't ask now. Nobody knows the deployed host before deploying: test on `localhost` (step 6) and
   choose the domain in step 8. In step 2, just warn about the [Cross-site limitations](#cross-site-limitations) that
   apply to *this* config, if the UI ends up on a domain outside Authgear's site.
-- **Project location:** look at the current directory first. If it is empty, or looks like a fresh repo (e.g. only
-  `.git`, `README`, `LICENSE`, `.gitignore`, no `package.json` or source), recommend **"Current directory"**. Otherwise
-  recommend **"New subdirectory"**. Ask with AskUserQuestion, the recommended option first, and say what you saw in the
-  description.
-- **Project name (required; always ask, never pick one yourself):** plain text, on its own. It becomes the project
-  directory (if a subdirectory), the `package.json` name and the deploy name (e.g. the Cloudflare Worker name).
+- **Project name:** don't ask. Use `<project ID>-custom-ui` (the project ID from the config or the Portal MCP server;
+  lowercase, dashes only), unless the user already named one. It becomes the `package.json` name, the deploy name (e.g.
+  the Cloudflare Worker name) and, if needed, the directory.
+- **Project location:** don't ask. Use the current directory if it is empty or looks like a fresh repo (e.g. only `.git`,
+  `README`, `LICENSE`, `.gitignore`, no `package.json` or source); otherwise a new subdirectory named after the project.
+- State the name and location in the screen plan (step 2), so the user can change them there.
 
 ### 2. Analyze the YAML and agree on a screen plan
 
@@ -346,7 +309,7 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    a fallback "unsupported step" screen that logs the full action, so a YAML
    change that you haven't built yet fails visibly instead of hanging.
 4. **Entry routes** for each entry flow (e.g. `/login`, `/signup`, `/forgot-password`),
-   **plus** `/oauth-callback` if OAuth is reachable, **plus** the pages that links open, if the user wants them (step 2):
+   **plus** `/oauth-callback` if OAuth is reachable, **plus** the pages that links open, whenever the config can send those links:
    `/reset-password?code=…` if account recovery can send a link, and `/login-link?code=…` (the login link approval page) if
    `email_otp_mode` is `login_link`. They're set as the project's `account_recovery` / `login_link` pages in step 8; no
    template change is needed (`ui-implementation.md` §6). **Plus** the dev-only `/__preview` screen gallery (see the
@@ -386,27 +349,28 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
 
 1. Type-check, run the unit tests, and build. Fix every error and failing test. Check that the production build doesn't include the `/__preview` gallery.
 2. Start the dev server and share the `/__preview` URL, so the user can check every screen before any Portal setup.
-   Then ask the user to set up a **test client** in the Authgear Portal: a
-   **Single Page Application** or **Native App** client, with its **Custom UI URI** (Applications → the client → Custom UI) set to the
-   local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI registered (any URL they control, since the code
-   doesn't need to be exchanged). Ask them for its client ID. With the Portal MCP server, offer to create this test client
-   yourself instead (`references/portal-mcp.md`); never point an existing production client at localhost. **If they can't find the Custom UI URI setting**, or saving
-   it fails with "custom ui is disallowed", Custom UI isn't enabled for their project (it's a plan feature,
-   `oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): ask them to contact Authgear support to enable it. (The built-in `tester` client can't be used:
-   it has no Custom UI URI of its own, and its redirect URI is Authgear's own page.) Then open a test authorize URL with that client ID:
+3. **Test against Authgear.** This needs a **test client**: a Single Page Application client named for local Custom UI
+   testing, with its own Custom UI URI set to the local entry URL (e.g. `http://localhost:5173/login`) and a redirect URI
+   registered (any URL, since the code isn't exchanged). Never point an existing production client at localhost, and
+   don't use the built-in `tester` client (it has no Custom UI URI of its own).
+
+   Ask **one** question with AskUserQuestion covering both the client and the test: "Test in a browser (Recommended)": you
+   create the test client (with the Portal MCP server; the answer is the confirmation) and drive the flows in a browser
+   (e.g. Chrome DevTools MCP or the `agent-browser` skill; an isolated profile if the tool supports one); or "I'll test
+   manually": you create the client and give them the test URL and a checklist. Say in the question that testing signup
+   **creates real users** in their project. Without a browser tool, offer only the manual option's wording. Without the
+   Portal MCP server, give the Portal steps for the client (Applications → Add → Single Page Application, then Custom UI
+   → Custom UI URI) and ask for its client ID. If saving the Custom UI URI fails with "custom ui is disallowed", Custom
+   UI isn't on their plan (`oauth.client.custom_ui_enabled` in `pkg/lib/config/feature_oauth.go`): they contact
+   Authgear support.
+
+   Test authorize URL:
    `{endpoint}/oauth2/authorize?client_id={client_id}&redirect_uri={a registered redirect URI}&response_type=code&scope=openid+offline_access&code_challenge={challenge}&code_challenge_method=S256`.
    Generate the PKCE pair yourself: a random `code_verifier` (43–128 chars), and `code_challenge` =
-   base64url(SHA-256(verifier)) without padding. Keep the verifier if you want to exchange the code afterwards.
-   Public clients (SPA / native) are rejected without `code_challenge`.
-   Opening `/login` directly, without the authorization query, cannot finish a flow.
-3. **Browser test (if a browser tool is available, and with the user's consent).** Check which tools you have, e.g.
-   Chrome DevTools MCP (`navigate_page`, `take_snapshot`, `fill`, `click`, `list_console_messages`,
-   `list_network_requests`, `take_screenshot`) or the `agent-browser` skill. If there's one, ask first (AskUserQuestion):
-   "Run browser tests (Recommended)" / "Skip, I'll test manually". In the question, say what it involves: the agent drives
-   a browser against their Authgear project, and testing signup **creates real users** in it. Prefer an isolated browser
-   profile if the tool supports one.
+   base64url(SHA-256(verifier)) without padding. Public clients are rejected without `code_challenge`. Opening `/login`
+   directly, without the authorization query, cannot finish a flow.
 
-   With consent, drive the real flows from the test authorize URL above:
+   On "Test in a browser", drive the real flows from the test authorize URL above:
    - **Each entry flow**, as far as you can go: the first screen renders the options from the config; moving between
      entry routes keeps the authorization query; Back and reload resume the flow instead of restarting it.
    - **Errors:** e.g. a wrong password or an invalid code shows the mapped message, not raw server text.
@@ -425,8 +389,8 @@ and input schema file that `authflow-api.md` points to, and apply its errata. Th
    the user has (an OTP from their inbox or phone, an OAuth provider login, a passkey prompt, a CAPTCHA), pause and ask
    them to give you the code or complete that step in the browser, then continue.
 
-   Fix what the test finds and commit the fixes (see "Commit step by step"). Without a browser tool, or if the user
-   declines, give them a short manual checklist covering the same points.
+   Fix what the test finds and commit the fixes (see "Commit step by step"). For a manual test, give the user a short
+   checklist covering the same points.
 
 ### 7. Record what was built (required)
 
@@ -439,7 +403,7 @@ depends on it. It is a hidden folder, so make sure no ignore rule excludes it
   ```json
   {
     "skill": "authgear-build-custom-ui",
-    "projectName": "<the name the user gave in step 1d>",
+    "projectName": "<the name from step 1c>",
     "framework": "react-spa",
     "ui": { "styling": "tailwindcss", "components": "radix-ui", "i18n": "i18next", "languages": ["en"] },
     "design": {
@@ -473,18 +437,21 @@ If the user chose **Build only** (step 1b), don't deploy. Give the host requirem
 the project's Custom UI pages (below) once they've deployed.
 
 Otherwise, follow the deploy reference (`references/deploy/cloudflare.md`, or for another platform the mapping agreed in
-step 1b). Before running any
-command that publishes, confirm with the user: it creates public infrastructure on their account.
+step 1b). Before publishing, ask **one** AskUserQuestion call with these questions together, so the user answers once:
+- **Deploy:** publish now? It creates public infrastructure on their account.
+- **Domain:** the deploy reference's domain choice (e.g. `*.workers.dev` for now, or a custom domain).
+- **Custom UI pages:** point the project's sign-in page, and the link pages if built, at the deployed URLs? Say what it
+  means: sign-in for **every** client (including the Portal's `tester` and dynamically registered clients), and reset /
+  login links for every client (including Admin-API resets), go to the Custom UI. If a key is already set to another URL,
+  name it in the question. If a production client still has its own Custom UI URI (e.g. from an earlier setup), add an
+  option to clear it.
+
 After deploying:
 - Give the deployed URL.
-- Set the project's **Custom UI pages** to the deployed URLs: `authentication` → the entry route (e.g.
+- If the user agreed, set the project's **Custom UI pages**: `authentication` → the entry route (e.g.
   `https://<host>/login`), plus `account_recovery` → `https://<host>/reset-password` and `login_link` →
-  `https://<host>/login-link` if those pages were built. Ask first, and say what it means: sign-in for **every** client
-  (including the Portal's `tester` and dynamically registered clients), and reset / login links for every client
-  (including Admin-API resets), go to the Custom UI. Clients with their own Custom UI URI keep it, so if a production
-  client still has one (e.g. from an earlier setup), offer to clear it. If a key is already set to another URL, show it
-  and ask before replacing it. There's no Portal UI for these, so with the Portal MCP server, set them yourself after
-  confirmation (`references/portal-mcp.md`); otherwise give the exact YAML for Advanced → Edit Config, e.g.
+  `https://<host>/login-link` if those pages were built. With the Portal MCP server, set them yourself (the answer above
+  is the confirmation); otherwise give the exact YAML for Advanced → Edit Config, e.g.
   ```yaml
   ui:
     custom_ui_endpoints:
@@ -571,8 +538,8 @@ When the user provides a new YAML (or asks to "update the custom UI"):
    - **Removed screens**: delete the component and its route/dispatch case, unless it is still reachable from another flow.
    - **Changed parameters**: e.g. `target_step`, `optional`, `bot_protection`,
      `allowed_channels`, form fields, or flow renames. Usually these only change config or dispatch.
-   - **Link changes**: e.g. `email_otp_mode` switching to `login_link`, or recovery gaining a link channel. Ask whether
-     to add the matching link page (step 2), and set or clear the project's page in step 8. Removing a page means clearing
+   - **Link changes**: e.g. `email_otp_mode` switching to `login_link`, or recovery gaining a link channel. Add or remove
+     the matching link page, and set or clear the project's page in step 8. Removing a page means clearing
      its key first, or links break.
    - **Entry-flow changes**: a new or renamed flow, or a change of `signup` ↔ `signup_login`. If the new YAML no longer defines a flow the UI uses (removed, or left to be generated), stop and handle it as in step 1a.
 3. Re-run the review checklist (step 2) on the new YAML. Show the user the change
